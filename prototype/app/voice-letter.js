@@ -72,7 +72,8 @@
       const again = `<button type="button" class="button outline vl-btn" data-vl="again" ${busy() ? 'disabled' : ''}>${icon('mic')}<span>다시 녹음</span></button>`;
       let body = '';
       if (p === 'idle') {
-        body = `<p class="vl-lead">${opts.mode === 'gen' ? '자서전을 기다리는 동안, 책에 가족의 목소리를 남길 수 있어요.' : '이 자서전에 가족의 목소리를 남겨요.'} <b>최대 5분</b>.${opts.mode === 'gen' ? ' 남기지 않아도 자서전은 그대로 만들어져요.' : ''}</p>
+        // 만드는 중 창은 한 줄만 (v1.28 · 팀 피드백 — 글이 많다). 최대 5분은 녹음 중에 「00:12 / 05:00」으로 보인다
+        body = `<p class="vl-lead">${opts.mode === 'gen' ? '전하고 싶은 말을 목소리로 남겨 주세요.' : '이 자서전에 가족의 목소리를 남겨요. <b>최대 5분</b>.'}</p>
           <button type="button" class="button primary vl-big" data-vl="start">${icon('mic')}<span>녹음 시작</span></button>`;
       } else if (p === 'asking') {
         body = `<p class="vl-lead">마이크를 쓸 수 있게 허락해 주세요. 허락하면 바로 녹음이 시작돼요.</p>`;
@@ -380,6 +381,8 @@
       const n = sections.length - 1, len = Array.from(sections[n] || '').length;
       return {voice: true, section: n, start: len, end: len};
     }
+    const ENVELOPE = '<svg class="ebv-env" viewBox="0 0 84 62" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="12" width="78" height="47" rx="3"/><path d="M3 15l39 27 39-27"/><path d="M3 57l28-21M81 57L53 36"/><circle cx="42" cy="38" r="9" fill="#F5B420" stroke="#9A6F12"/><path d="M38.5 38h1.2M41 35.5v5M43.5 36.5v3M46 37.6v.8" stroke="#5B4510" stroke-linecap="round"/><path d="M30 6c4-4 8-4 12 0s8 4 12 0" stroke-linecap="round"/></svg>';
+    const TRASH = '<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>';
     function pageHTML() {
       if (!show()) return '';
       const {c} = current(), m = c.message;
@@ -388,12 +391,14 @@
       else if (m) {
         void fetchUrl(m).catch(() => {});
         const on = playing === m.message_id && !audio.paused;
-        inner = `<p class="ebv-lead">가족이 목소리로 남긴 편지예요.</p><p class="ebv-len">음성 길이 <b>${long(m.duration_ms)}</b></p>
+        inner = `<p class="ebv-lead ebv-quote">가족이 목소리로 남긴 편지예요.</p><p class="ebv-len">음성 길이 <b>${long(m.duration_ms)}</b></p>
           <button type="button" class="button primary ebv-play" data-vlc="play" aria-pressed="${on}">${on ? `${icon('pause')}<span>멈추기</span>` : `${icon('play')}<span>음성편지 듣기</span>`}</button>
           <p class="ebv-pos" aria-live="off">${playing === m.message_id && audio.currentTime ? `${clock(audio.currentTime * 1000)} / ${clock(m.duration_ms)}` : ''}</p>
-          <div class="ebv-tools"><button type="button" class="button outline ebv-btn" data-vlc="replace" ${busy ? 'disabled' : ''}>${icon('mic')}<span>다시 녹음해 바꾸기</span></button><button type="button" class="button outline ebv-btn ebv-del" data-vlc="delete" ${busy ? 'disabled' : ''}>${icon('close')}<span>지우기</span></button></div>`;
+          <div class="ebv-tools"><button type="button" class="button outline ebv-btn ebv-edit" data-vlc="replace" aria-label="음성편지 다시 녹음해 수정하기" ${busy ? 'disabled' : ''}>${icon('pen')}<span>수정하기</span></button><button type="button" class="button outline ebv-btn ebv-del" data-vlc="delete" aria-label="음성편지 지우기" ${busy ? 'disabled' : ''}>${TRASH}<span>지우기</span></button></div>
+          <p class="ebv-sign" aria-hidden="true">— 사랑하는 가족이 —</p>`;
       } else inner = `<p class="ebv-lead">아직 음성편지가 없어요. 가족의 목소리로 한마디 남겨 보세요 (최대 5분).</p><button type="button" class="button outline ebv-btn" data-vlc="add">${icon('mic')}<span>음성편지 남기기</span></button>`;
-      return `<section class="ebook-section ebook-voice" data-vl-card><span class="ebook-chapter-label">음성편지</span><h2>목소리로 남긴 편지</h2>${inner}</section>`;
+      // 편지지 한 장 (v1.28 · 팀 피드백 — 책 바탕과 어울리게, 한 쪽을 꽉 채우게). 높이는 fitCards() 가 쪽에 맞춘다
+      return `<section class="ebook-section ebook-voice ebook-letter" data-vl-card>${ENVELOPE}<span class="ebook-chapter-label">음성편지</span><h2>목소리로 남긴 편지</h2>${inner}</section>`;
     }
     function paint() {
       const x = current(); if (!x || !x.c || !x.c.message) return;
@@ -420,7 +425,8 @@
     }
     async function remove() {
       const x = current(); if (!x || !x.c || !x.c.message || busy) return;
-      if (!window.confirm('이 자서전의 음성편지를 지울까요? 지우면 되돌릴 수 없어요.')) return;
+      const title = document.getElementById('ebook-book-title')?.textContent?.trim() || '이 자서전'; // eslint-disable-line no-undef
+      if (!(await askDelete(title, x.c.message.duration_ms))) return;
       busy = true; relayout();
       try {
         await api.voiceDelete(x.id, x.c.revision || 0);
@@ -435,6 +441,42 @@
       }
     }
     function pause() { try { audio.pause(); } catch (_) {} }
+    // 쪽 넘김 화면에서는 편지지가 그 쪽을 위아래로 꽉 채운다 (쪽 아래를 덮는 읽기 막대 위까지). 세로 스크롤 · 인쇄는 내용 높이 그대로
+    function fitCards() {
+      document.querySelectorAll('[data-vl-card]').forEach((c) => {
+        c.style.minHeight = '';
+        if (!document.body.classList.contains('ebook-paged')) return;
+        const r = c.getBoundingClientRect(); if (!r.height || !c.parentElement) return;
+        let bottom = c.parentElement.getBoundingClientRect().bottom - 24;
+        const bar = document.getElementById('ebook-bottom-bar');
+        if (bar && bar.getClientRects().length && getComputedStyle(bar).visibility !== 'hidden') { const b = bar.getBoundingClientRect(); if (b.top > r.top + 120 && b.top < bottom + 24) bottom = Math.min(bottom, b.top - 14); }
+        const want = Math.floor(bottom - r.top);
+        if (want > r.height + 8) c.style.minHeight = want + 'px';
+      });
+    }
+    let fitQueued = false;
+    const queueFit = () => { if (fitQueued) return; fitQueued = true; requestAnimationFrame(() => requestAnimationFrame(() => { fitQueued = false; fitCards(); })); };
+    new MutationObserver((ms) => { if (ms.some((m) => [...m.addedNodes].some((n) => n.nodeType === 1 && (n.matches?.('[data-vl-card]') || n.querySelector?.('[data-vl-card]'))))) queueFit(); }).observe(document.body, {childList: true, subtree: true});
+    window.addEventListener('resize', queueFit);
+    // 지우기 확인 — 앱 안 창 (브라우저 기본 창은 휴대폰에서 글씨 · 단추가 작고 주소가 붙는다). 처음 초점은 「그대로 두기」
+    let delDlg = null;
+    function askDelete(title, ms) {
+      return new Promise((resolve) => {
+        if (!delDlg) {
+          delDlg = document.createElement('dialog'); delDlg.id = 'vl-delete-dialog'; delDlg.className = 'review-dialog vl-del-dialog';
+          delDlg.setAttribute('aria-labelledby', 'vl-del-title'); delDlg.setAttribute('aria-describedby', 'vl-del-desc');
+          delDlg.innerHTML = `<div class="vl-del-ico" aria-hidden="true">${TRASH}</div><span class="eyebrow">음성편지 지우기</span><h2 id="vl-del-title" tabindex="-1">음성편지를 지울까요?</h2><p id="vl-del-desc"></p><p class="vl-del-warn">지우면 되돌릴 수 없어요.</p><div class="dialog-actions"><button type="button" class="button outline" data-vld="keep">그대로 두기</button><button type="button" class="button danger" data-vld="delete">${TRASH}<span>지우기</span></button></div>`;
+          document.body.append(delDlg);
+          delDlg.addEventListener('click', (e) => { if (e.target === delDlg) delDlg.close('keep'); });   // 바깥(뒷배경)을 누르면 그대로 두기
+        }
+        delDlg.querySelector('#vl-del-desc').textContent = `「${title}」에 남긴 가족의 목소리${ms ? `(${long(ms)})` : ''}가 책에서 사라져요.`;
+        delDlg.querySelector('[data-vld="keep"]').onclick = () => delDlg.close('keep');
+        delDlg.querySelector('[data-vld="delete"]').onclick = () => delDlg.close('delete');
+        delDlg.onclose = () => { resolve(delDlg.returnValue === 'delete'); delDlg.returnValue = ''; };
+        delDlg.returnValue = '';
+        delDlg.showModal(); delDlg.querySelector('[data-vld="keep"]').focus();
+      });
+    }
     document.addEventListener('click', (e) => {
       const b = e.target.closest('[data-vl-card] [data-vlc]'); if (!b || b.disabled) return;
       e.stopPropagation();
@@ -450,7 +492,7 @@
       else pause();
     });
     window.addEventListener('hashchange', () => { if (location.hash === '#reader') { const x = current(); if (x) void load(x.id); } else pause(); });
-    return {load, put, pageBlock, pageHTML, pause, cache};
+    return {load, put, pageBlock, pageHTML, pause, cache, fitCards};
   })();
 
   /* ═══ 책 음성 남기기 · 바꾸기 창 ═══ */

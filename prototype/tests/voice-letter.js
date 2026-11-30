@@ -1,5 +1,5 @@
 const {chromium} = require('playwright');
-/* 가족 음성편지 시험 (v1.27) — 업무지시서 「가족 음성편지」(11/26) 완료 기준 · 서버 계약 10-C1 (develop 1dffd3b) 을 따라간다. 예시 모드.
+/* 가족 음성편지 시험 (v1.28 — 만드는 중 창 한 줄 · ⓘ 안내 · 편지지 쪽 · 지우기 확인 창) — 업무지시서 「가족 음성편지」(11/26) 완료 기준 · 서버 계약 10-C1 (develop 1dffd3b) 을 따라간다. 예시 모드.
      node prototype/tests/voice-letter.js [pc|m] [사진 폴더]
    가짜 마이크(크롬 --use-fake-device-for-media-stream)로 실제 MediaRecorder 녹음을 한다. 실제 서버 · 유료 API 는 부르지 않는다.
    ?voiceMax=4 (예시 모드 전용) 로 5분 자동 종료를 4초로 줄여 본다. 실패 흉내는 localStorage 'demo.failVoice'. 실패하면 끝 코드 1. */
@@ -63,7 +63,20 @@ const ctxOpt = (perm) => Object.assign(mobile ? {viewport: {width: 390, height: 
   await p.goto(`file://${file}?demo=1`); await W(1300); await login(); await spy();
   await startGen();
   const t0 = await text();
-  check(await phase() === 'idle' && /최대 5분/.test(t0) && await p.locator(`${G} [data-vl="start"]`).isVisible(), '[녹음 전] 진행 창에 「최대 5분」 안내 · 큰 「녹음 시작」');
+  check(await phase() === 'idle' && /전하고 싶은 말을 목소리로 남겨 주세요/.test(t0) && !/최대 5분/.test(t0) && await p.locator(`${G} [data-vl="start"]`).isVisible(), '[녹음 전] 진행 창 문구는 한 줄 「전하고 싶은 말을 목소리로 남겨 주세요.」 · 큰 「녹음 시작」');
+  // ⓘ 기다리는 동안 안내 — 처음엔 닫혀 있고, 누르면 열리고, 다시 누르거나 바깥을 누르면 닫힌다
+  const tipOpen = () => p.evaluate(() => !document.getElementById('srv-gen-tip').hidden);
+  const ibtn = p.locator('#generation-dialog .srv-info-btn');
+  check(await ibtn.isVisible() && !(await tipOpen()) && !/몇 분 걸릴/.test(await p.locator('#generation-dialog').innerText()), '[안내] 「몇 분 걸릴 수 있어요」는 늘 보이지 않고 「ⓘ 기다리는 동안 안내」 안에');
+  await ibtn.click(); await W(300);
+  check(await tipOpen() && /몇 분 걸릴 수 있어요/.test(await p.locator('#srv-gen-tip').innerText()) && await ibtn.getAttribute('aria-expanded') === 'true', '[안내] 누르면 말풍선이 열린다 (aria-expanded)');
+  if (!mobile) { const r = await p.locator('#srv-gen-tip').boundingBox(), d = await p.locator('#generation-dialog').boundingBox(); check(r.x >= d.x - 1 && r.x + r.width <= d.x + d.width + 1 && r.y >= d.y - 1, '[안내] 말풍선이 창 안에 다 보인다'); }
+  await shot('안내열림');
+  await ibtn.click(); await W(200);
+  check(!(await tipOpen()), '[안내] 다시 누르면 닫힌다');
+  await ibtn.click(); await W(200); await p.locator('#generation-dialog h2').click(); await W(200);
+  check(!(await tipOpen()), '[안내] 창의 다른 곳을 누르면 닫힌다');
+  if (!mobile) { await ibtn.hover(); await W(250); const on = await tipOpen(); await p.mouse.move(5, 5); await W(250); check(on && !(await tipOpen()), '[안내 · PC] 마우스를 올리면 열리고 내리면 닫힌다'); }
   const bigH = (await p.locator(`${G} [data-vl="start"]`).boundingBox()).height;
   check(bigH >= 56, `[녹음 전] 「녹음 시작」 높이 ${Math.round(bigH)}px`);
   await shot('녹음전');
@@ -126,6 +139,19 @@ const ctxOpt = (perm) => Object.assign(mobile ? {viewport: {width: 390, height: 
   check(/음성 길이/.test(ct) && /음성편지 듣기/.test(ct), `[마지막 쪽] 저장된 음성의 길이 · 「음성편지 듣기」`);
   const auto = await p.evaluate(() => [...document.querySelectorAll('audio')].every((a) => a.paused));
   check(auto, '[마지막 쪽] 자동재생하지 않는다');
+  // 편지지 한 장 — 봉투 · 맺음 · 수정하기/지우기 · 쪽을 꽉 채운다 · 단추는 노랑이 아니다
+  const lt = await card.evaluate((c) => {
+    const r = c.getBoundingClientRect(), pr = c.parentElement.getBoundingClientRect(), bar = document.getElementById('ebook-bottom-bar').getBoundingClientRect();
+    const cs = (s) => getComputedStyle(c.querySelector(s));
+    const over = [...c.querySelectorAll('*')].some((e) => { const q = e.getBoundingClientRect(); return q.height && (q.bottom > r.bottom + 1 || q.top < r.top - 1); });
+    return {env: !!c.querySelector('.ebv-env'), sign: (c.querySelector('.ebv-sign') || {}).textContent, edit: c.querySelector('[data-vlc="replace"]').innerText.trim(), del: c.querySelector('[data-vlc="delete"]').innerText.trim(),
+      editBg: cs('[data-vlc="replace"]').backgroundColor, editBd: cs('[data-vlc="replace"]').borderTopColor, delBd: cs('[data-vlc="delete"]').borderTopColor, editH: c.querySelector('[data-vlc="replace"]').getBoundingClientRect().height,
+      fillGap: Math.round(Math.min(pr.bottom, bar.top) - r.bottom), over, frame: getComputedStyle(c).borderTopStyle, bg: getComputedStyle(c).backgroundColor};
+  });
+  check(lt.env && lt.sign === '— 사랑하는 가족이 —' && lt.frame === 'solid' && lt.bg === 'rgba(0, 0, 0, 0)', '[편지지] 봉투 그림 · 테두리 · 「— 사랑하는 가족이 —」 · 바탕은 책 종이 그대로');
+  check(lt.edit === '수정하기' && lt.del === '지우기' && lt.editH >= 48, `[편지지] 「수정하기」 · 「지우기」 단추 (높이 ${Math.round(lt.editH)}px)`);
+  check(!/245, 180, 32/.test(lt.editBg + lt.editBd + lt.delBd) && lt.editBd !== lt.delBd, `[편지지] 두 단추는 노랑이 아니고 서로 다른 색 (${lt.editBd} · ${lt.delBd})`);
+  check(lt.fillGap >= 0 && lt.fillGap <= 60 && !lt.over, `[편지지] 쪽을 꽉 채우고 넘치지 않는다 (아래 여백 ${lt.fillGap}px)`);
   await shot('마지막쪽');
   await card.locator('[data-vlc="play"]').click(); await W(1500);
   check(await card.locator('[data-vlc="play"]').getAttribute('aria-pressed') === 'true' && /\d\d:\d\d \/ \d\d:\d\d/.test(await card.locator('.ebv-pos').textContent()), '[마지막 쪽] 눌러야 재생 (위치 표시)');
@@ -135,7 +161,7 @@ const ctxOpt = (perm) => Object.assign(mobile ? {viewport: {width: 390, height: 
   const oldId = sv1.message.message_id;
   await card.locator('[data-vlc="replace"]').click(); await W(600);
   const B = '#voice-letter-dialog .vl-box';
-  check(await p.locator('#voice-letter-dialog[open]').count() === 1 && /지금 음성편지가 그대로/.test(await p.locator('#voice-letter-dialog').innerText()), '[교체] 「다시 녹음해 바꾸기」 창 — 저장 전까지 지금 음성이 그대로라고 안내');
+  check(await p.locator('#voice-letter-dialog[open]').count() === 1 && /지금 음성편지가 그대로/.test(await p.locator('#voice-letter-dialog').innerText()), '[교체] 「수정하기」 창 — 저장 전까지 지금 음성이 그대로라고 안내');
   await p.click(`${B} [data-vl="start"]`); await until(async () => (await phase(B)) === 'recording'); await W(2200);
   await p.click(`${B} [data-vl="stop"]`); await until(async () => (await phase(B)) === 'preview');
   await failNext('LINK');
@@ -159,11 +185,24 @@ const ctxOpt = (perm) => Object.assign(mobile ? {viewport: {width: 390, height: 
   await toEnd();
 
   // ═══ 4. 삭제 — 확인 후 · 서버가 지우기 전에는 화면에서 빼지 않는다 ═══
-  await failNext('DELETE');
+  // 앱 안 확인 창 — 브라우저 기본 창(confirm)은 쓰지 않는다. 처음 초점은 「그대로 두기」
   confirms.length = 0;
-  await p.locator('[data-vl-card] [data-vlc="delete"]').last().click(); await W(1500);
-  check(confirms.some((m) => /지울까요/.test(m)) && /음성편지 듣기/.test(await p.locator('[data-vl-card]').last().innerText()), '[삭제 실패] 확인 후 지우기 — 서버가 실패하면 음성편지를 화면에서 지우지 않는다');
-  await p.locator('[data-vl-card] [data-vlc="delete"]').last().click(); await W(1800);
+  const delBefore = (await calls()).del.length;
+  await p.locator('[data-vl-card] [data-vlc="delete"]').last().click(); await W(500);
+  const dt = await p.locator('#vl-delete-dialog').innerText().catch(() => '');
+  check(await p.locator('#vl-delete-dialog[open]').count() === 1 && /음성편지를 지울까요/.test(dt) && /되돌릴 수 없어요/.test(dt) && confirms.length === 0, '[삭제 확인] 앱 안 확인 창 — 「음성편지를 지울까요?」 · 「지우면 되돌릴 수 없어요.」 (브라우저 기본 창 아님)');
+  check(await p.evaluate(() => document.activeElement && document.activeElement.dataset.vld === 'keep'), '[삭제 확인] 처음 초점은 「그대로 두기」 — Enter 로 지워지지 않는다');
+  const dk = await p.locator('#vl-delete-dialog [data-vld="delete"]').evaluate((e) => getComputedStyle(e).backgroundColor);
+  check(dk !== 'rgb(245, 180, 32)', `[삭제 확인] 「지우기」는 붉은 단추 (${dk})`);
+  await shot('지우기확인');
+  await p.click('#vl-delete-dialog [data-vld="keep"]'); await W(500);
+  check(await p.locator('#vl-delete-dialog[open]').count() === 0 && (await calls()).del.length === delBefore && /음성편지 듣기/.test(await p.locator('[data-vl-card]').last().innerText()), '[삭제 확인] 「그대로 두기」 — 서버에 지우기를 보내지 않는다');
+  await p.locator('[data-vl-card] [data-vlc="delete"]').last().click(); await W(400); await p.keyboard.press('Escape'); await W(400);
+  check(await p.locator('#vl-delete-dialog[open]').count() === 0 && (await calls()).del.length === delBefore, '[삭제 확인] Esc 로 닫아도 지우지 않는다');
+  await failNext('DELETE');
+  await p.locator('[data-vl-card] [data-vlc="delete"]').last().click(); await W(400); await p.click('#vl-delete-dialog [data-vld="delete"]'); await W(1500);
+  check(/음성편지 듣기/.test(await p.locator('[data-vl-card]').last().innerText()), '[삭제 실패] 확인 후 지우기 — 서버가 실패하면 음성편지를 화면에서 지우지 않는다');
+  await p.locator('[data-vl-card] [data-vlc="delete"]').last().click(); await W(400); await p.click('#vl-delete-dialog [data-vld="delete"]'); await W(1800);
   const after = await p.locator('[data-vl-card]').last().innerText().catch(() => '');
   check(/아직 음성편지가 없어요/.test(after) && !(await serverVoice(memo1)).message, '[삭제] 서버가 지운(204) 뒤 다시 읽어 「아직 음성편지가 없어요」');
   await shot('지운뒤');

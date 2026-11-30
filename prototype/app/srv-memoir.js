@@ -64,8 +64,21 @@
 
   const dialog = document.getElementById('generation-dialog');
   dialog.querySelector('p').id = 'generation-stage';
-  dialog.insertAdjacentHTML('beforeend', `<p class="small-copy srv-gen-note">몇 분 걸릴 수 있어요. 이 창을 닫거나 다른 화면으로 가도 서버는 계속 만들어요. 다 만든 자서전은 「자서전 보기」 책장에 저장돼요.</p>
+  // 「몇 분 걸릴 수 있어요…」는 늘 펼쳐 두지 않고 「ⓘ 기다리는 동안 안내」 안에 둔다 (v1.28 · 팀 피드백 — 창에 글이 많다)
+  //   PC: 마우스를 올리거나 누르면 · 휴대폰: 누르면 열린다. 다시 누르기 · 바깥 누르기 · Esc 로 닫는다
+  dialog.insertAdjacentHTML('beforeend', `<div class="srv-gen-note srv-gen-info"><button type="button" class="srv-info-btn" aria-expanded="false" aria-controls="srv-gen-tip"><svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M12 11v5.5"/><circle cx="12" cy="7.6" r=".6" fill="currentColor"/></svg><span>기다리는 동안 안내</span></button><p class="srv-gen-tip" id="srv-gen-tip" role="tooltip" hidden>몇 분 걸릴 수 있어요. 이 창을 닫거나 다른 화면으로 가도 계속 만들어요. 다 만든 자서전은 「자서전 보기」 책장에 저장돼요.</p></div>
     <div class="dialog-actions srv-gen-actions"><button type="button" class="button outline" data-gen="stop">그만두기</button><button type="button" class="button primary" data-gen="hide">닫고 기다리기</button></div>`);
+  {
+    const info = dialog.querySelector('.srv-gen-info'), ib = info.querySelector('.srv-info-btn'), tip = info.querySelector('.srv-gen-tip');
+    const hover = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    let pinned = false;
+    const setTip = (on) => { tip.hidden = !on; ib.setAttribute('aria-expanded', String(on)); info.classList.toggle('open', on); if (!on) pinned = false; };
+    ib.addEventListener('click', (e) => { e.preventDefault(); if (!tip.hidden && pinned) setTip(false); else { setTip(true); pinned = true; } });   // 마우스로 열린 것을 누르면 고정, 고정된 것을 누르면 닫기
+    if (hover) { info.addEventListener('mouseenter', () => setTip(true)); info.addEventListener('mouseleave', () => { if (!pinned) setTip(false); }); }
+    ib.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !tip.hidden) { e.preventDefault(); e.stopPropagation(); setTip(false); } });
+    dialog.addEventListener('click', (e) => { if (!tip.hidden && !info.contains(e.target)) setTip(false); });
+    dialog.addEventListener('close', () => setTip(false));
+  }
   let job = null;          // {job_id, elderId, style, title}
   let seq = 0, stagePast = false;
 
