@@ -57,3 +57,65 @@ body.ebook-mode .ebook-voice p { font-family: var(--sans); }
 .vl-box .button.primary .icon, .vl-dialog .button.primary .icon, .ebook-voice .button.primary .icon { color: #2B2100; }
 .vl-box .button.outline, .vl-dialog .button.outline, .ebook-voice .button.outline { background: #FFFDF8; border: 1.5px solid #DCCBA8; color: #5b4510; }
 .ebook-voice .ebv-del { color: #A23B2C; border-color: #E8C3BB; }
+
+/* ═══ v1.28 · 전자책 마지막 쪽 — 편지지 한 장 (팀 피드백: 책 바탕과 어울리게 · 한 쪽을 꽉 채우게 · 단추는 노랑 말고 잘 보이게) ═══
+   바탕은 책 종이 그대로, 겨자색 이중 테두리 + 위아래 장식, 봉투 그림, 본문 명조. 높이는 voice-letter.js 의 fitCards() 가 쪽에 맞춘다 */
+.ebook-voice.ebook-letter { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; gap: 12px; box-sizing: border-box;
+  margin-top: 26px; padding: 30px 26px 24px; border: 1px solid #C9A55A; border-radius: 4px; outline: 1px solid #C9A55A80; outline-offset: -7px; background: transparent; text-align: center; }
+.ebook-voice.ebook-letter::before, .ebook-voice.ebook-letter::after { content: "❦"; position: absolute; left: 50%; padding: 0 8px; color: #B8913F; font-size: 15px; line-height: 1; background: var(--ebook-paper, #FFFBF3); transform: translateX(-50%); }
+.ebook-voice.ebook-letter::before { top: -9px; }
+.ebook-voice.ebook-letter::after { bottom: -9px; transform: translateX(-50%) rotate(180deg); }
+.ebook-letter .ebv-env { display: block; width: 112px; height: 84px; margin: 0 auto 4px; color: #B8913F; }
+.ebook-letter .ebook-chapter-label { margin: 0; letter-spacing: .3em; }
+.ebook-letter h2 { margin: 0; font-size: calc(var(--ebook-font-size, 22px) + 10px); }
+.ebook-letter .ebv-lead { margin: 0; font-family: var(--ebook-font-family) !important; font-size: 1.1em; line-height: 1.8; color: var(--ebook-ink); }
+.ebook-letter .ebv-lead.ebv-quote::before { content: "「 "; color: #B8913F; }
+.ebook-letter .ebv-lead.ebv-quote::after { content: " 」"; color: #B8913F; }
+.ebook-letter .ebv-len { margin: 0; color: var(--ebook-muted); font-size: 16px; }
+.ebook-letter .ebv-play { width: auto; min-width: 78%; max-width: none; min-height: 70px; margin: 0; font-size: 20px; }
+.ebook-letter .ebv-pos { margin: 0; min-height: 0; }
+.ebook-letter .ebv-pos:empty { display: none; }
+.ebook-letter .ebv-tools { gap: 12px; margin: 0; }
+.ebook-letter .ebv-sign { margin: 0; color: #B8913F; font-family: var(--ebook-font-family); font-size: 16px; letter-spacing: .08em; text-indent: 0; }
+/* 수정하기 · 지우기 — 노랑이 아닌 테두리 단추 (갈색 · 붉은색) */
+.ebook-letter .ebv-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 54px; padding: 0 26px; border-radius: 12px; font-size: 17px; font-weight: 700; box-shadow: none; }
+.ebook-letter .ebv-btn .icon { width: 19px; height: 19px; }
+.ebook-voice.ebook-letter .ebv-edit, .ebook-voice.ebook-letter .button.outline.ebv-edit { background: #FFFDF8; border: 1.5px solid #8A6A3B; color: #4A3714; }
+.ebook-voice.ebook-letter .ebv-edit:hover { background: #F3ECE0; border-color: #8A6A3B; color: #4A3714; }
+.ebook-voice.ebook-letter .ebv-del, .ebook-voice.ebook-letter .button.outline.ebv-del { background: #FFFDF8; border: 1.5px solid #C98576; color: #A23B2C; }
+.ebook-voice.ebook-letter .ebv-del:hover { background: #FBEDEA; border-color: #C98576; color: #A23B2C; }
+.ebook-voice.ebook-letter .ebv-edit .icon, .ebook-voice.ebook-letter .ebv-del .icon { color: currentColor; }
+/* 음성편지가 없을 때 「음성편지 남기기」 · 불러오기 실패 때 「다시 불러오기」 — 편지지 안 갈색 테두리 단추 하나 */
+.ebook-voice.ebook-letter > .ebv-btn { min-width: 60%; justify-content: center; background: #FFFDF8; border: 1.5px solid #8A6A3B; color: #4A3714; }
+.ebook-voice.ebook-letter > .ebv-btn:hover { background: #F3ECE0; color: #4A3714; }
+body.ebook-mode .ebook-letter p { font-family: var(--ebook-font-family); }
+body.ebook-mode .ebook-letter .ebv-len, body.ebook-mode .ebook-letter .ebv-pos { font-family: var(--sans); }
+body.ebook-mode[data-reader-theme="paper"] .ebook-voice.ebook-letter::before, body.ebook-mode[data-reader-theme="paper"] .ebook-voice.ebook-letter::after { background: var(--ebook-bg); }
+body.ebook-mode[data-reader-theme="night"] .ebook-voice.ebook-letter::before, body.ebook-mode[data-reader-theme="night"] .ebook-voice.ebook-letter::after { background: var(--ebook-bg); }
+body.ebook-mode[data-reader-theme="night"] .ebook-voice.ebook-letter .ebv-edit { background: transparent; border-color: #C9A55A; color: #E8D3A6; }
+body.ebook-mode[data-reader-theme="night"] .ebook-voice.ebook-letter > .ebv-btn { background: transparent; border-color: #C9A55A; color: #E8D3A6; }
+body.ebook-mode[data-reader-theme="night"] .ebook-voice.ebook-letter .ebv-del { background: transparent; border-color: #D98C7E; color: #F0B4A8; }
+@media (max-width: 760px) {
+  .ebook-voice.ebook-letter { margin-top: 14px; padding: 18px 12px 12px; gap: 4px; }
+  .ebook-letter .ebv-env { width: 76px; height: 56px; }
+  .ebook-letter h2 { font-size: calc(var(--ebook-font-size, 20px) + 2px); }
+  .ebook-letter .ebv-lead { font-size: 1em; line-height: 1.7; }
+  .ebook-letter .ebv-play { min-height: 58px; font-size: 18px; }
+  .ebook-letter .ebv-tools { width: 100%; justify-content: center; gap: 10px; }
+  .ebook-letter .ebv-tools .ebv-btn { flex: 1 1 0; max-width: 46%; min-height: 50px; padding: 0 10px; font-size: 16px; }
+  .ebook-letter .ebv-sign { font-size: 13px; }
+}
+/* 지우기 확인 창 */
+.vl-del-dialog { width: min(440px, calc(100vw - 32px)); text-align: center; }
+.vl-del-dialog .vl-del-ico { display: flex; align-items: center; justify-content: center; width: 64px; height: 64px; margin: 4px auto 14px; border-radius: 50%; background: #FBEDEA; color: #A23B2C; }
+.vl-del-dialog .vl-del-ico .icon { width: 30px; height: 30px; }
+.vl-del-dialog h2 { margin: 4px 0 10px; font-size: 24px; }
+.vl-del-dialog p { margin: 0 0 6px; font-size: 17px; line-height: 1.65; color: #3D362F; }
+.vl-del-dialog p.vl-del-warn { margin: 12px 0 4px; padding: 10px 12px; border-radius: 10px; background: #FBEDEA; color: #8A2F24; font-weight: 700; font-size: 16px; }
+.vl-del-dialog .dialog-actions { margin-top: 18px; }
+.vl-del-dialog .dialog-actions .button { min-height: 58px; font-size: 18px; gap: 8px; }
+.vl-del-dialog .button.outline { background: #FFFDF8; border: 1.5px solid #DCCBA8; color: #4A3714; }
+.vl-del-dialog .button.danger { background: #B3402F; border: 1.5px solid #B3402F; color: #fff; box-shadow: 0 4px 12px #B3402F33; }
+.vl-del-dialog .button.danger:hover { background: #9C3526; border-color: #9C3526; }
+.vl-del-dialog .button.danger .icon { width: 20px; height: 20px; color: #fff; }
+@media print { .ebook-voice.ebook-letter { min-height: 0 !important; } }

@@ -238,3 +238,13 @@ body.ebook-mode { --ebook-font-family: var(--book-serif) !important; }
 .manuscript-body, .manuscript-body p, .book-page p { font-family: var(--book-serif); }
 .ebook-font-family-group .rf-bookk { font-family: "Bookk Myungjo", var(--book-base-serif); }
 .ebook-font-family-group .rf-basic { font-family: var(--book-base-serif); }
+
+/* 만드는 중 창 — 「ⓘ 기다리는 동안 안내」 (v1.28) */
+#generation-dialog .srv-gen-info { position: relative; display: flex; justify-content: center; margin: 8px 0 0; }
+#generation-dialog .srv-info-btn { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 0 14px; border: 0; border-radius: 999px; background: none; color: #6F665B; font: inherit; font-size: 15px; cursor: pointer; }
+#generation-dialog .srv-info-btn .icon { width: 19px; height: 19px; }
+#generation-dialog .srv-info-btn:hover, #generation-dialog .srv-gen-info.open .srv-info-btn { background: #F3ECE0; color: #5B4510; }
+#generation-dialog .srv-info-btn:focus-visible { outline: 3px solid #F5B420; outline-offset: 2px; }
+#generation-dialog .srv-gen-tip { position: absolute; z-index: 5; bottom: calc(100% + 10px); left: 50%; transform: translateX(-50%); width: min(320px, 78vw); margin: 0; padding: 12px 14px; border-radius: 12px; background: #2F2A24; color: #fff; font-size: 15px; line-height: 1.6; text-align: left; box-shadow: 0 8px 22px #0003; }
+#generation-dialog .srv-gen-tip::after { content: ""; position: absolute; bottom: -6px; left: calc(50% - 6px); width: 12px; height: 12px; background: #2F2A24; transform: rotate(45deg); }
+#generation-dialog .srv-gen-tip[hidden] { display: none; }
