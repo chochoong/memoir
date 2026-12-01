@@ -63,10 +63,30 @@ def available() -> bool:
     return _client() is not None and time.monotonic() >= _cool_until
 
 
+def _sampling() -> dict:
+    """
+    목소리 흔들림 줄이기 (12-01 운영 시험 피드백 「목소리가 어떨 때는 바뀌는 것 같다」).
+    이 모델은 문장마다 새로 지어 읽어서 같은 목소리 이름이어도 높낮이 · 빠르기가 달라진다.
+    GEMINI_TTS_TEMPERATURE (낮을수록 덜 흔들림) · GEMINI_TTS_SEED (같은 값이면 비슷하게) — 없으면 모델 기본.
+    """
+    out: dict = {}
+    t, s = env_str("GEMINI_TTS_TEMPERATURE"), env_str("GEMINI_TTS_SEED")
+    try:
+        if t:
+            out["temperature"] = max(0.0, min(2.0, float(t)))
+        if s:
+            out["seed"] = int(s)
+    except ValueError:
+        log.warning("GEMINI_TTS_TEMPERATURE · GEMINI_TTS_SEED 가 숫자가 아니다 — 모델 기본으로 읽는다")
+        return {}
+    return out
+
+
 def _config(voice: str | None = None):
     """voice 가 없으면 GEMINI_TTS_VOICE (기본 Kore). 회차가 고른 목소리는 tts.VOICES 가 정한다."""
     from google.genai import types
     return types.GenerateContentConfig(
+        **_sampling(),
         response_modalities=["AUDIO"],
         speech_config=types.SpeechConfig(
             voice_config=types.VoiceConfig(
