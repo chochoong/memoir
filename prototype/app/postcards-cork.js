@@ -1,5 +1,27 @@
 (function () {
   'use strict';
+  /* 엽서 겉모습 (v1.29) — 보드 · 펼친 엽서가 함께 쓴다. 우표(그 엽서 아이콘) · 날짜 소인 · 물결 세 줄, 「— 누구의 이야기」 */
+  const WAVE = '<svg class="pv-wave" viewBox="0 0 44 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M1 5c5-4 9-4 14 0s9 4 14 0 9-4 14 0"/><path d="M1 12c5-4 9-4 14 0s9 4 14 0 9-4 14 0"/><path d="M1 19c5-4 9-4 14 0s9 4 14 0 9-4 14 0"/></svg>';
+  const escF = (t) => String(t == null ? '' : t).replace(/[&<>"]/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  const Face = {
+    date(d) { const m = String(d || '').match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/); return m ? [m[1], `${m[2].padStart(2, '0')}.${m[3].padStart(2, '0')}`] : ['', '']; },
+    head(record) {
+      const [y, md] = Face.date(record.date), icon = /^[a-z-]+$/.test(record.icon || '') ? record.icon : 'letter';
+      return `<span class="pv-head" aria-hidden="true">${WAVE}<span class="pv-mark"><span>${escF(y)}</span><span>${escF(md)}</span></span><span class="pv-stamp"><span><svg class="icon"><use href="#i-${icon}"/></svg></span></span></span>`;
+    },
+    who(record) {
+      const elders = (window.Srv && window.Srv.AUTH && window.Srv.AUTH.elders) || [], me = elders.find((e) => e.elder_id === record.elder_id);
+      const name = me && me.name !== '나' && window.Srv.honor ? window.Srv.honor(me.name) : '';
+      return `— ${name ? `${name}의 이야기` : '나의 이야기'}`;
+    },
+    /** 보드에 꽂는 엽서 안쪽 — 사진이 있으면 사진 + 그 아래 제목, 없으면 분류 · 제목 · 줄 친 본문 (사진을 못 받으면 글 판으로 바뀐다) */
+    card(record, body) {
+      const text = `<span class="pv-cat">${escF(record.categoryLabel || '')}</span><strong class="pv-title">${escF(record.title)}</strong><span class="pv-body">${escF(body)}</span>`;
+      const photo = record.photo_id ? `<span class="pv-frame" data-pc-photo="${escF(record.photo_id)}"><img alt=""></span><strong class="pv-ptitle">${escF(record.title)}</strong>` : '';
+      return `<span class="pv-in${record.photo_id ? ' has-photo' : ''}">${Face.head(record)}${photo}<span class="pv-text">${text}</span><span class="pv-who">${escF(Face.who(record))}</span></span>`;
+    },
+  };
+  window.MemoirPostcardFace = Face;
   // 3. 코르크 보드의 엽서를 뽑아(압정 · 테이프 · 포스트잇) 손에 들고 본다. 놓으면 제자리에 다시 붙는다.
   //    엽서 내용은 기존 recordData · postcardBody(app.js)를 그대로 쓴다.
   const reduce = matchMedia('(prefers-reduced-motion: reduce)');
@@ -30,11 +52,13 @@
     hold.setAttribute('role', 'dialog'); hold.setAttribute('aria-modal', 'true'); hold.setAttribute('aria-labelledby', 'pc-held-title');
     if (window.SrvRecords && record.body === undefined) { card.setAttribute('aria-busy', 'true'); await window.SrvRecords.loadBody(record); card.removeAttribute('aria-busy'); if (holding) return; }
     const body = postcardBody(record).split(/\n\s*\n/).map((p) => `<p>${escapeText(p)}</p>`).join('');
-    hold.innerHTML = `<div class="pc-hold-dim"></div><article class="pc-held ${kind === 'postit' ? 'postit' : ''}" tabindex="-1">
-      <span class="pc-stamp" aria-hidden="true">${icons(record.icon)}</span>
-      <div class="pc-meta">${escapeText(categories[record.category])} · ${escapeText(record.date)}</div>
+    // v1.29 — 보드 엽서와 같은 모양: 갈색 테두리 · 우표 · 소인 · 물결 · 분류 · 제목 · (사진 · 설명) · 줄 친 본문 · 누구의 이야기
+    hold.innerHTML = `<div class="pc-hold-dim"></div><article class="pc-held pv-held ${kind === 'postit' ? 'postit' : ''}" tabindex="-1">
+      ${Face.head(record)}
+      <div class="pc-meta">${escapeText(categories[record.category] || '')}<span class="sr-only"> · ${escapeText(record.date)}</span></div>
+      <h2 id="pc-held-title">${escapeText(record.title)}</h2>
       ${record.photo_id ? `<figure class="pc-held-photo" data-pc-photo="${escapeText(record.photo_id)}"><img alt="${escapeText(record.caption || '이야기와 함께 남긴 사진')}">${record.caption ? `<figcaption>${escapeText(record.caption)}</figcaption>` : ''}</figure>` : ''}
-      <h2 id="pc-held-title">${escapeText(record.title)}</h2><div class="pc-body">${body}</div>
+      <div class="pc-body">${body}</div><p class="pv-who">${escapeText(Face.who(record))}</p>
       <p class="pc-note">보드에 다시 꽂으면 제자리로 돌아가요.</p>
       <div class="pc-confirm" role="alertdialog" aria-labelledby="pc-confirm-title" aria-describedby="pc-confirm-desc" hidden>
         <strong id="pc-confirm-title">이 엽서를 지울까요?</strong>
@@ -55,7 +79,7 @@
       // 보드 위 엽서의 모양(nth-child 규칙)을 그대로 옮긴다
       const cs = getComputedStyle(card);
       fly.style.background = cs.backgroundImage !== 'none' ? cs.backgroundImage : cs.backgroundColor;
-      fly.style.boxShadow = cs.boxShadow; fly.style.padding = cs.padding; fly.style.borderRadius = cs.borderRadius;
+      fly.style.boxShadow = cs.boxShadow; fly.style.padding = cs.padding; fly.style.borderRadius = cs.borderRadius; fly.style.border = cs.border;
       fly.style.display = 'flex'; fly.style.flexDirection = 'column'; fly.style.gap = '10px';
       document.body.append(fly);
       card.dataset.pulled = '';
@@ -146,6 +170,12 @@
   // 엽서 공유 — 엽서 글을 그대로 보낸다 (카카오톡 · 문자 · 이메일 · 복사). 엽서만 따로 여는 공유 주소는 아직 서버에 없어서,
   // 링크 칸에는 내말싸미 첫 화면을 둔다
   /** 엽서 나누기 — 엽서를 그림 한 장으로 그려 보낸다 (postcard-image.js). 받는 분은 보드 위 엽서 모습 그대로 받는다 */
+  // 보드에서 연노랑인 엽서(4장마다 1장 · nth-child(4n))는 그림도 연노랑 — 지금 보드에 놓인 자리로 판단한다
+  function yellowOf(record, idx) {
+    const card = list.querySelector(`.pc-slot > .postcard-card[data-postcard="${record.id}"]`);
+    if (card) return [...list.children].indexOf(card.parentElement) % 4 === 3;
+    return idx % 4 === 3;
+  }
   function sharePostcard(record) {
     const elders = window.Srv?.AUTH?.elders || [], me = elders.find((e) => e.elder_id === record.elder_id);
     const who = me && me.name !== '나' ? window.Srv.honor(me.name) : '';
@@ -163,7 +193,7 @@
         name: window.MemoirPostcardImage.fileName(record.title),
         make: async () => {
           const photo = record.photo_id ? await window.MemoirPostcardPhoto?.image(record.photo_id) : null;
-          const r = await window.MemoirPostcardImage.render({photo, caption: record.caption || '', title: record.title, body: text, date: record.date, category: (typeof categories !== 'undefined' && categories[record.category]) || '', icon: record.icon, who, yellow: idx % 4 === 3});
+          const r = await window.MemoirPostcardImage.render({photo, caption: record.caption || '', title: record.title, body: text, date: record.date, category: (typeof categories !== 'undefined' && categories[record.category]) || '', icon: record.icon, who, yellow: yellowOf(record, idx)});
           // 그림에 다 담지 못한 긴 엽서는 함께 보내는 글에 전체를 붙인다
           if (r.clipped) { const box = document.getElementById('share-msg'); if (box && box.value === o.message) box.value = o.message = `${o.message}\n\n「${record.title}」\n${text}`; }
           return r;
