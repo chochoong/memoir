@@ -118,3 +118,62 @@
   #record-list > .pc-slot > .postcard-card { transition: none; }
   .pc-held { transition: none; }
 }
+
+/* ═══ v1.29 · 엽서 새 모양 — 가로형 엽서(레퍼런스 「가로형 엽서 v1.0」)를 세로로 옮긴 판. 코르크 보드 · 붙이는 방법은 그대로 ═══
+   사진 엽서: 우표 · 소인 · 물결 + 테 두른 사진 + 그 아래 제목 · 글 엽서: 우표 · 소인 · 물결 + 분류 · 제목 · 줄 친 본문
+   PC: 세로 5:7 · 휴대폰(760 이하): 내용 높이(사진 16:9 · 본문 4줄) — 팀 결정 B */
+#record-list > .pc-slot > .postcard-card.pv-card { display: flex; flex-direction: column; gap: 0; aspect-ratio: 5 / 7; min-height: 0; padding: 0; border: 2.5px solid #5A3A22; border-radius: 8px; background: linear-gradient(#fdfaf2, #fbf5e8); }
+#record-list > .pc-slot:nth-child(4n) > .postcard-card.pv-card { background: linear-gradient(#fdf3d6, #f9ebc4); }
+.postcard-card .pv-in { position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; padding: 16px 16px 12px; box-sizing: border-box; overflow: hidden; border-radius: 6px; text-align: left; }
+.pv-head { display: flex; align-items: flex-end; justify-content: flex-end; height: 74px; flex: none; margin: 0 -4px 6px 0; }
+.pv-wave { width: 44px; height: 24px; margin: 0 2px 10px 0; color: #8a6a4a; flex: none; }
+.pv-mark { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; flex: none; width: 50px; height: 50px; margin: 0 -14px -2px 0; border-radius: 50%; border: 1.6px solid #8a6a4a; box-shadow: inset 0 0 0 3px var(--pv-paper, #fdfaf2), inset 0 0 0 4px #8a6a4a; background: var(--pv-paper, #fdfaf2); color: #7a5a3a; font-family: var(--book-serif, serif); font-size: 10.5px; line-height: 1.25; }
+.pv-stamp { position: relative; flex: none; width: 58px; height: 66px; padding: 4px; box-sizing: border-box; align-self: flex-start; border: 2px dotted #8a6a4a; transform: rotate(4deg); }
+.pv-stamp > span { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; border: 1.5px solid #b39572; background: #fbf6ea; color: #5a3a22; }
+.pv-stamp .icon { width: 24px; height: 24px; }
+#record-list > .pc-slot:nth-child(4n) > .postcard-card.pv-card, .pc-fly-postit, .pc-held.postit { --pv-paper: #fdf3d6; }
+.pv-cat { display: block; margin: 0 0 2px; color: #9b7a52; font-family: var(--book-serif, serif); font-size: 13px; }
+.pv-title { display: block; margin: 0 0 10px; color: #2f2622; font-family: var(--book-serif, serif); font-size: 21px; font-weight: 700; line-height: 1.35; word-break: keep-all; }
+.pv-text { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.pv-body { display: block; flex: 1; min-height: 0; overflow: hidden; color: #3a2f28; font-family: var(--book-serif, serif); font-size: 14.5px; line-height: 30px; white-space: pre-line;
+  background: repeating-linear-gradient(transparent 0 28px, #e0d2bd 28px 29.5px, transparent 29.5px 30px);
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 30px), transparent); mask-image: linear-gradient(#000 calc(100% - 30px), transparent); }
+.pv-frame { display: block; flex: none; margin: 4px 2px 0; padding: 7px; background: #fffdf8; border: 1.5px solid #5A3A22; }
+.pv-frame img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #ece6dc; }
+.pv-frame:not(.ready) img { visibility: hidden; }
+.pv-ptitle { display: flex; flex: 1; align-items: center; justify-content: center; margin: 12px 0 0; color: #2f2622; font-family: var(--book-serif, serif); font-size: 19px; font-weight: 700; line-height: 1.4; text-align: center; word-break: keep-all; }
+.pv-in.has-photo:has(.pv-frame) .pv-text { display: none; }        /* 사진이 있으면 글 판은 숨긴다 */
+.pv-in.has-photo:not(:has(.pv-frame)) .pv-ptitle { display: none; } /* 사진을 못 받으면 글 판으로 */
+.pv-who { display: block; flex: none; margin: 6px 0 0; color: #6b4a2e; font-family: var(--book-serif, serif); font-size: 13px; font-weight: 700; text-align: right; }
+/* 떼어 내는 동안 (body 에 붙은 복제) */
+.postcard-card.pc-fly .pv-in { padding: 16px 16px 12px; }
+@media (max-width: 760px) {
+  #record-list > .pc-slot > .postcard-card.pv-card { aspect-ratio: auto; }
+  .postcard-card .pv-in { height: auto; }
+  .pv-head { height: 60px; margin-bottom: 2px; }
+  .pv-frame img { aspect-ratio: 16 / 9; }
+  .pv-ptitle { flex: none; margin-top: 10px; font-size: 20px; }
+  .pv-title { font-size: 22px; }
+  .pv-body { flex: none; max-height: 128px; font-size: 15.5px; line-height: 32px; background: repeating-linear-gradient(transparent 0 30px, #e0d2bd 30px 31.5px, transparent 31.5px 32px); -webkit-mask-image: linear-gradient(#000 calc(100% - 32px), transparent); mask-image: linear-gradient(#000 calc(100% - 32px), transparent); }
+}
+
+/* ── 펼친 엽서 — 같은 모양 ── */
+.pc-held.pv-held { border: 3px solid #5A3A22; border-radius: 10px; background: linear-gradient(#fdfaf2, #fbf5e8); padding-top: 22px; }
+.pc-held.pv-held.postit { background: linear-gradient(#fdf3d6, #f9ebc4); }
+.pv-held .pv-head { height: 86px; margin: 0 -6px 4px 0; }
+.pv-held .pv-wave { width: 54px; height: 28px; margin-bottom: 12px; }
+.pv-held .pv-mark { width: 60px; height: 60px; margin-right: -16px; font-size: 12.5px; box-shadow: inset 0 0 0 3px var(--pv-paper, #fdfaf2), inset 0 0 0 4.5px #8a6a4a; border-width: 1.8px; }
+.pv-held .pv-stamp { width: 70px; height: 80px; padding: 5px; }
+.pv-held .pv-stamp .icon { width: 30px; height: 30px; }
+.pv-held .pc-meta { color: #9b7a52; font-family: var(--book-serif, serif); font-size: 15px; }
+.pc-held.pv-held h2 { margin: 2px 0 14px; font-family: var(--book-serif, serif); font-weight: 700; }
+.pv-held .pc-held-photo { margin: 4px auto 8px; padding: 9px; transform: none; border: 1.5px solid #5A3A22; box-shadow: none; background: #fffdf8; }
+.pv-held .pc-held-photo figcaption { margin-top: 8px; color: #9b7a52; font-size: 14px; }
+.pv-held .pc-body p { font-family: var(--book-serif, serif); color: #3a2f28; }
+.pv-held .pv-who { margin: 10px 0 0; font-size: 15px; }
+@media (max-width: 760px) {
+  .pc-held.pv-held { padding-top: 18px; }
+  .pc-held.pv-held h2 { margin-right: 0; }
+  .pv-held .pv-head { height: 74px; }
+  .pc-held.pv-held .pc-held-photo { margin-top: 4px; }
+}

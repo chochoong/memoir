@@ -125,7 +125,13 @@ function renderRecords() {
   const filtered=ordered.filter((record)=>(state.filter==='all'||record.category===state.filter)&&`${record.title} ${record.description}`.includes(state.query));
   list.innerHTML=filtered.length?filtered.map((record)=>{
     const content=`<span class="memory-thumbnail ${record.category}" aria-hidden="true">${icons(record.icon)}</span><span class="record-copy">${record.photo_id?`<span class="pc-photo" data-pc-photo="${escapeText(record.photo_id)}" aria-hidden="true"><img alt=""></span>`:''}<span class="record-meta"><span class="category-label">${categories[record.category]}</span><span>·</span><span>${record.date}</span></span><strong>${escapeText(record.title)}</strong><p>${escapeText(record.description)}</p></span>`;
-    if(!state.pickRecords)return `<button class="postcard-card" data-postcard="${record.id}">${content}${icons('chevron')}</button>`;
+    if(!state.pickRecords){
+      // v1.29 — 보드 엽서 새 모양(postcards-cork.js 의 MemoirPostcardFace). 화면 낭독기에는 예전처럼 분류 · 날짜 · 제목 · 요약을 읽힌다
+      const face=window.MemoirPostcardFace;
+      if(face){const label=`${categories[record.category]} · ${record.date} · ${record.title}. ${record.description||''}`;
+        return `<button class="postcard-card pv-card" data-postcard="${record.id}" aria-label="${escapeText(label)}">${face.card(Object.assign({},record,{categoryLabel:categories[record.category]}),String(record.body||record.description||'').replace(/\n\s*\n/g,'\n'))}</button>`;}
+      return `<button class="postcard-card" data-postcard="${record.id}">${content}${icons('chevron')}</button>`;
+    }
     return `<label class="record-card ${state.selected.has(record.id)?'selected':''}" data-id="${record.id}" for="record-${record.id}"><input type="checkbox" id="record-${record.id}" data-record="${record.id}" ${state.selected.has(record.id)?'checked':''}>${content}</label>`;
   }).join(''):`<div class="empty-state">${icons('search')}<h2>찾는 엽서가 없어요.</h2><p>다른 낱말로 찾아보세요.</p></div>`;
   updateSelection();

@@ -2,19 +2,18 @@
   'use strict';
   /* ═══════════════════════════════════════════════════════════════
      postcard-image — 엽서를 그림(PNG) 한 장으로 그린다. 「엽서 공유」가 글 대신 엽서 그 자체를 보내게.
-       · 1080×1350(4:5) — 카카오톡 · 문자에서 잘리지 않고 크게 보이는 비율
-       · 코르크 보드 위에 핀으로 꽂힌 엽서: 분류 · 날짜 · 제목 · 줄 친 본문 · 우표 · 누구의 이야기
+       · v1.29 가로형 (팀 레퍼런스 「가로형 엽서 v1.0」) — 진한 갈색 테두리 엽서 · 왼쪽 줄 친 본문 · 가운데 줄 · 오른쪽 테 두른 사진과 설명
+         · 오른쪽 위 우표(그 엽서 아이콘) · 날짜 소인 · 물결 · 오른쪽 아래 「— 누구의 이야기」
+       · 얇은 코르크 띠 + 핀 (보드 느낌은 남기되 엽서 크기는 그대로) — 휴대폰 · PC 모두 같은 그림 (팀 결정)
+       · 보드에서 연노랑인 엽서(card.yellow)는 그림도 연노랑
+       · 사진이 없으면 글이 엽서 폭 전체를 쓴다. 세로 사진은 칸 안에 자르지 않고 맞춘다
        · 서버 없이 이 기기에서만 그린다. 글이 길면 글자를 줄이고, 그래도 넘치면 「…」로 끝낸다(전체 글은 함께 보내는 글에)
      ═══════════════════════════════════════════════════════════════ */
-  const W = 1080, H = 1350;
+  const W = 1600, H = 1176;
   const TITLE_FONT = '"Memoir Cover Serif", "Noto Serif KR", "Batang", "바탕", serif';
-  const BODY_FONT = '"Pretendard Variable", Pretendard, "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", "Noto Sans CJK KR", sans-serif';
-  const PAPER = ['#fffdf6', '#fbf3e3'], YELLOW = ['#fdeba4', '#f8df8c'];
-  // 강조 색 — 웜톤 판(html.tone-warm-btn)이면 노랑 강조색(#F5B420) 계열의 짙은 겨자색, 아니면 자주색
-  const warm = () => document.documentElement.classList.contains('tone-warm-btn');
-  const ACCENT = () => (warm() ? '#b8830a' : '#8a465e'), SIGN = () => (warm() ? '#8a640f' : '#7a4a55');
-
-  /** 글자 단위로 줄을 나눈다 — 한국어는 띄어쓰기 없이 길게 이어지는 경우가 많아 단어보다 글자로 끊는 게 안전하다 */
+  const BODY_FONT = '"Bookk Myungjo", "Memoir Cover Serif", "Noto Serif KR", "Batang", serif';
+  const SANS = '"Pretendard Variable", Pretendard, "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+  const INK = '#2f2622', BROWN = '#5a3a22', MUTED = '#9b7a52', RULE = '#e0d2bd';
   function wrap(ctx, text, width) {
     const lines = [];
     String(text).split('\n').forEach((para) => {
@@ -32,138 +31,125 @@
     while (lines.length && lines[lines.length - 1] === '') lines.pop();
     return lines;
   }
-  function roundRect(ctx, x, y, w, h, r) {
-    ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
-    ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
-  }
-  /** 화면의 아이콘(SVG 심볼)을 그림으로 — 우표 안에 넣는다 */
+  function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
   function iconImage(name, color) {
-    const sym = document.getElementById(`i-${name}`) || document.getElementById('i-letter');
+    const sym = document.getElementById(`i-${/^[a-z-]+$/.test(name || '') ? name : 'letter'}`) || document.getElementById('i-letter');
     if (!sym) return Promise.resolve(null);
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${sym.getAttribute('viewBox') || '0 0 24 24'}" width="96" height="96" fill="none" stroke="${color}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${sym.innerHTML}</svg>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${sym.getAttribute('viewBox') || '0 0 24 24'}" width="96" height="96" fill="none" stroke="${color}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${sym.innerHTML}</svg>`;
     return new Promise((res) => { const img = new Image(); img.onload = () => res(img); img.onerror = () => res(null); img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`; });
   }
-  function cork(ctx) {
-    const g = ctx.createLinearGradient(0, 0, W, H);
-    g.addColorStop(0, '#c99e70'); g.addColorStop(1, '#b4865a');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    // 코르크 알갱이 — 늘 같은 무늬가 나오게 정해진 수열로 찍는다
-    let s = 7;
-    const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-    for (let i = 0; i < 2600; i++) {
-      ctx.fillStyle = rnd() > .5 ? 'rgba(92,58,30,.16)' : 'rgba(255,236,200,.14)';
-      ctx.fillRect(rnd() * W, rnd() * H, 2 + rnd() * 3, 2 + rnd() * 3);
+  function dateParts(d) { const m = String(d || '').match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/); return m ? [m[1], `${String(m[2]).padStart(2, '0')}.${String(m[3]).padStart(2, '0')}`] : ['', '']; }
+  async function render(card) {
+    try { await Promise.all([document.fonts.load(`600 64px ${TITLE_FONT}`, card.title || '가'), document.fonts.load(`400 38px ${BODY_FONT}`, `${card.body || ''}가`), document.fonts.ready]); } catch (_) {}
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const ctx = c.getContext('2d');
+    if (!card.__bare) { ctx.fillStyle = '#f4efe6'; ctx.fillRect(0, 0, W, H); }
+    // 엽서 — 진한 갈색 테두리 · 종이
+    const px = 64, py = 64, pw = W - 128, ph = H - 64 - 118;
+    ctx.save(); ctx.shadowColor = 'rgba(70,45,20,.18)'; ctx.shadowBlur = 24; ctx.shadowOffsetY = 8;
+    ctx.fillStyle = card.yellow ? '#fdf6df' : '#fdfaf2'; rr(ctx, px, py, pw, ph, 20); ctx.fill(); ctx.restore();
+    ctx.lineWidth = 8; ctx.strokeStyle = BROWN; rr(ctx, px + 4, py + 4, pw - 8, ph - 8, 18); ctx.stroke();
+    const ix = px + 92;
+    // 우표 (톱니 · 살짝 기울임)
+    const sw = 168, sh = 184, sx = px + pw - 96 - sw, sy = py + 56;
+    ctx.save(); ctx.translate(sx + sw / 2, sy + sh / 2); ctx.rotate(4 * Math.PI / 180);
+    ctx.fillStyle = '#fbf6ea'; ctx.fillRect(-sw / 2, -sh / 2, sw, sh);
+    ctx.fillStyle = '#8a6a4a';
+    for (let t = 0; t <= 1.0001; t += 1 / 16) { [[-sw / 2 + sw * t, -sh / 2], [-sw / 2 + sw * t, sh / 2]].forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 3.2, 0, 7); ctx.fill(); }); }
+    for (let t = 0; t <= 1.0001; t += 1 / 18) { [[-sw / 2, -sh / 2 + sh * t], [sw / 2, -sh / 2 + sh * t]].forEach(([x, y]) => { ctx.beginPath(); ctx.arc(x, y, 3.2, 0, 7); ctx.fill(); }); }
+    ctx.strokeStyle = '#b39572'; ctx.lineWidth = 3; ctx.strokeRect(-sw / 2 + 18, -sh / 2 + 18, sw - 36, sh - 36);
+    const ic = await iconImage(card.icon || 'leaf', '#6b4a2e'); if (ic) ctx.drawImage(ic, -44, -44, 88, 88);
+    ctx.restore();
+    // 소인 (날짜) · 물결
+    const [yy, md] = dateParts(card.date); const mx = sx - 30, my = sy + sh - 34;
+    ctx.fillStyle = card.yellow ? '#fdf6df' : '#fdfaf2'; ctx.beginPath(); ctx.arc(mx, my, 66, 0, 7); ctx.fill(); ctx.strokeStyle = '#8a6a4a'; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.arc(mx, my, 64, 0, 7); ctx.stroke(); ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(mx, my, 54, 0, 7); ctx.stroke();
+    ctx.fillStyle = '#8a6a4a'; ctx.textAlign = 'center'; ctx.font = `400 26px ${TITLE_FONT}`; ctx.fillText(yy, mx, my - 4); ctx.fillText(md, mx, my + 28); ctx.textAlign = 'left';
+    ctx.lineWidth = 3.5; ctx.lineCap = 'round';
+    for (let k = 0; k < 3; k++) { const y0 = my - 30 + k * 24, x0 = mx - 222, x1 = mx - 90; ctx.beginPath(); for (let x = x0; x <= x1; x += 2) { const y = y0 + Math.sin((x - x0) / 126 * Math.PI * 2) * 6; x === x0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); } ctx.stroke(); }
+    // 분류 · 제목
+    const titleMax = (mx - 230) - ix;
+    ctx.fillStyle = MUTED; ctx.font = `400 36px ${TITLE_FONT}`; ctx.fillText(card.category || '', ix, py + 132);
+    ctx.fillStyle = INK; let ts = 68; ctx.font = `700 ${ts}px ${TITLE_FONT}`;
+    while (ctx.measureText(card.title || '').width > titleMax && ts > 48) { ts -= 2; ctx.font = `700 ${ts}px ${TITLE_FONT}`; }
+    let tl = wrap(ctx, card.title || '엽서', titleMax).slice(0, 2);
+    tl.forEach((t, i) => ctx.fillText(t, ix, py + 228 + i * (ts + 14)));
+    const top = Math.max(py + 228 + (tl.length - 1) * (ts + 14) + 74, sy + sh + 60);
+    const bottom = py + ph - 86;
+    // 왼쪽 글 · 가운데 줄 · 오른쪽 사진
+    const hasPhoto = !!(card.photo && card.photo.naturalWidth);
+    const divX = hasPhoto ? px + Math.round(pw * 0.475) : 0;
+    const tw = hasPhoto ? divX - 52 - ix : pw - 184;
+    let size = 40, lh = 78, lines;
+    for (;;) { ctx.font = `400 ${size}px ${BODY_FONT}`; lines = wrap(ctx, card.body || '', tw); if (top + lines.length * lh <= bottom || size <= 30) break; size -= 2; lh = Math.round(size * 1.95); }
+    const max = Math.max(1, Math.floor((bottom - top) / lh)); const clipped = lines.length > max;
+    if (clipped) { lines = lines.slice(0, max); while (lines.length > 1 && !lines[lines.length - 1].trim()) lines.pop(); const n = lines.length - 1; let last = lines[n]; while (last && ctx.measureText(`${last}…`).width > tw) last = last.slice(0, -1); lines[n] = `${last.trimEnd()}…`; }
+    ctx.strokeStyle = RULE; ctx.lineWidth = 3;
+    for (let i = 0; i < max; i++) { const y = top + (i + 1) * lh - lh * 0.2; ctx.beginPath(); ctx.moveTo(ix, y); ctx.lineTo(ix + tw, y); ctx.stroke(); }
+    ctx.fillStyle = '#3a2f28'; lines.forEach((t, i) => ctx.fillText(t, ix, top + (i + 1) * lh - lh * 0.36));
+    if (hasPhoto) {
+      ctx.strokeStyle = '#d6c6ae'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(divX, top - 10); ctx.lineTo(divX, bottom); ctx.stroke();
+      const ax = divX + 60, aw = px + pw - 92 - ax, capH = card.caption ? 64 : 0, ah = bottom - top - capH;
+      const p = card.photo, k = Math.min((aw - 40) / p.naturalWidth, (ah - 40) / p.naturalHeight);
+      const w = Math.round(p.naturalWidth * k), h = Math.round(p.naturalHeight * k), fx = ax + (aw - w) / 2, fy = top + (ah - h) / 2;
+      ctx.fillStyle = '#fffdf8'; ctx.fillRect(fx - 20, fy - 20, w + 40, h + 40);
+      ctx.strokeStyle = BROWN; ctx.lineWidth = 3; ctx.strokeRect(fx - 20, fy - 20, w + 40, h + 40);
+      ctx.drawImage(p, fx, fy, w, h);
+      if (card.caption) { ctx.fillStyle = MUTED; ctx.font = `400 32px ${SANS}`; ctx.textAlign = 'center'; let cap = card.caption; while (cap && ctx.measureText(cap).width > aw) cap = cap.slice(0, -1); ctx.fillText(cap, ax + aw / 2, fy + h + 20 + 48); ctx.textAlign = 'left'; }
     }
-    ctx.strokeStyle = '#7a5235'; ctx.lineWidth = 26; ctx.strokeRect(13, 13, W - 26, H - 26);
+    // 누구의 이야기 — 엽서 오른쪽 아래
+    ctx.fillStyle = '#7a5a3a'; ctx.font = `600 32px ${TITLE_FONT}`; ctx.textAlign = 'right';
+    ctx.fillText(card.who ? `— ${card.who}의 이야기` : '— 나의 이야기', px + pw - 92, py + ph - 38); ctx.textAlign = 'left';
+    if (!card.__bare) {
+    // 맨 아래 — 내말싸미
+    ctx.fillStyle = '#6b5440'; ctx.font = `600 36px ${TITLE_FONT}`; ctx.fillText('내말싸미', px + 6, H - 50);
+    ctx.font = `400 26px ${SANS}`; ctx.fillStyle = '#8a7563'; ctx.fillText('목소리로 남긴 이야기 · naemalssami.com', px + 172, H - 52);
+    }
+    if (card.__bare) return {canvas: c, clipped, px, py, pw, ph};
+    const blob = await new Promise((res) => c.toBlob(res, 'image/png'));
+    return {blob, clipped, url: URL.createObjectURL(blob)};
   }
-
+  // ── 코르크 보드 판 ──
+  function corkFill(ctx, w, h, seed) {
+    const g = ctx.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#c99e70'); g.addColorStop(1, '#b4865a');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    let s = seed || 7; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+    for (let i = 0; i < Math.round(w * h / 560); i++) { ctx.fillStyle = rnd() > .5 ? 'rgba(92,58,30,.16)' : 'rgba(255,236,200,.14)'; ctx.fillRect(rnd() * w, rnd() * h, 2 + rnd() * 3, 2 + rnd() * 3); }
+  }
+  function pinAt(ctx, x, y, r) {
+    ctx.fillStyle = 'rgba(40,20,10,.35)'; ctx.beginPath(); ctx.ellipse(x + r * .35, y + r * .6, r * .95, r * .5, 0, 0, 7); ctx.fill();
+    const g = ctx.createRadialGradient(x - r * .33, y - r * .33, r * .15, x, y, r * 1.1); g.addColorStop(0, '#e46b5f'); g.addColorStop(1, '#8d1f1c');
+    ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+  }
+  async function renderBoard(card, kind) {
+    const inner = await render(Object.assign({}, card, {__bare: true}));
+    const src = inner.canvas, cx0 = inner.px, cy0 = inner.py, cw = inner.pw, ch = inner.ph;
+    let W2, H2, scale, ox, oy, rot, foot;
+    if (kind === 'thin') { const band = 34; scale = 1; W2 = cw + band * 2; foot = 92; H2 = ch + band + foot; ox = band; oy = band; rot = 0; }
+    else { W2 = 1600; scale = 0.84; ox = (W2 - cw * scale) / 2; oy = 110; H2 = Math.round(oy + ch * scale + 170); rot = -1.2; foot = 0; }
+    const c = document.createElement('canvas'); c.width = W2; c.height = H2; const ctx = c.getContext('2d');
+    corkFill(ctx, W2, H2, 7);
+    if (kind !== 'thin') { ctx.strokeStyle = '#7a5235'; ctx.lineWidth = 30; ctx.strokeRect(15, 15, W2 - 30, H2 - 30); }
+    ctx.save();
+    const w = cw * scale, h = ch * scale;
+    ctx.translate(ox + w / 2, oy + h / 2); ctx.rotate(rot * Math.PI / 180);
+    ctx.shadowColor = 'rgba(59,34,14,.38)'; ctx.shadowBlur = kind === 'thin' ? 16 : 34; ctx.shadowOffsetY = kind === 'thin' ? 6 : 16;
+    ctx.fillStyle = card.yellow ? '#fdf6df' : '#fdfaf2'; rr(ctx, -w / 2, -h / 2, w, h, 20 * scale); ctx.fill(); ctx.shadowColor = 'transparent';
+    ctx.drawImage(src, cx0, cy0, cw, ch, -w / 2, -h / 2, w, h);
+    ctx.restore();
+    pinAt(ctx, ox + w / 2, oy + 6, kind === 'thin' ? 20 : 24);
+    ctx.textAlign = 'center';
+    const fy = kind === 'thin' ? H2 - 34 : H2 - 70;
+    ctx.fillStyle = '#fff6e6'; ctx.font = `600 ${kind === 'thin' ? 32 : 38}px ${TITLE_FONT}`;
+    if (kind === 'thin') { ctx.textAlign = 'left'; ctx.fillText('내말싸미', ox + 4, fy); ctx.font = `400 24px ${SANS}`; ctx.fillStyle = 'rgba(255,246,230,.88)'; ctx.fillText('목소리로 남긴 이야기 · naemalssami.com', ox + 150, fy - 2); }
+    else { ctx.fillText('내말싸미', W2 / 2, fy - 36); ctx.font = `400 26px ${SANS}`; ctx.fillStyle = 'rgba(255,246,230,.85)'; ctx.fillText('목소리로 남긴 이야기 · naemalssami.com', W2 / 2, fy); }
+    ctx.textAlign = 'left';
+    const blob = await new Promise((res) => c.toBlob(res, 'image/png'));
+    return {blob, clipped: inner.clipped, url: URL.createObjectURL(blob)};
+  }
   /**
    * @param {{title:string, body:string, date:string, category?:string, icon?:string, who?:string, yellow?:boolean, photo?:HTMLImageElement, caption?:string}} card
    * @returns {Promise<{blob: Blob, clipped: boolean, url: string}>}
    */
-  async function render(card) {
-    try { await Promise.all([document.fonts.load(`600 56px ${TITLE_FONT}`, card.title || '가'), document.fonts.load(`400 30px ${BODY_FONT}`, `${card.body || card.text || ''}가나다0123`), document.fonts.ready]); } catch (_) { /* 기본 글꼴로 그린다 */ }
-    const c = document.createElement('canvas'); c.width = W; c.height = H;
-    const ctx = c.getContext('2d');
-    cork(ctx);
-
-    // 엽서 종이 — 보드 위에 살짝 기울여 꽂는다
-    const px = 110, py = 150, pw = W - 220, ph = H - 330;
-    ctx.save();
-    ctx.translate(W / 2, py + ph / 2); ctx.rotate(-1.2 * Math.PI / 180); ctx.translate(-W / 2, -(py + ph / 2));
-    ctx.shadowColor = 'rgba(59,34,14,.38)'; ctx.shadowBlur = 38; ctx.shadowOffsetY = 18;
-    const paper = ctx.createLinearGradient(0, py, 0, py + ph);
-    const tone = card.yellow ? YELLOW : PAPER;
-    paper.addColorStop(0, tone[0]); paper.addColorStop(1, tone[1]);
-    ctx.fillStyle = paper; roundRect(ctx, px, py, pw, ph, 10); ctx.fill();
-    ctx.shadowColor = 'transparent';
-
-    const ix = px + 70, iw = pw - 140;
-    // 우표
-    const sw = 150, sh = 170, sx = px + pw - 70 - sw, sy = py + 64;
-    ctx.fillStyle = '#fffaf0'; ctx.fillRect(sx, sy, sw, sh);
-    ctx.setLineDash([7, 6]); ctx.strokeStyle = '#b89a7c'; ctx.lineWidth = 3; ctx.strokeRect(sx + 9, sy + 9, sw - 18, sh - 18); ctx.setLineDash([]);
-    const ic = await iconImage(card.icon || 'letter', ACCENT());
-    if (ic) ctx.drawImage(ic, sx + (sw - 84) / 2, sy + (sh - 84) / 2, 84, 84);
-
-    // 분류 · 날짜
-    ctx.fillStyle = '#8a7568'; ctx.font = `500 30px ${BODY_FONT}`; ctx.textBaseline = 'alphabetic';
-    ctx.fillText([card.category, card.date].filter(Boolean).join('  ·  '), ix, py + 112);
-    // 제목 — 우표 옆 폭 안에서 두 줄까지
-    ctx.fillStyle = '#2f2622'; ctx.font = `600 58px ${TITLE_FONT}`;
-    const tw = sx - ix - 30, tAll = wrap(ctx, card.title || '엽서', tw), tLines = tAll.slice(0, 2);
-    if (tAll.length > 2) { let t = tLines[1]; while (t && ctx.measureText(`${t}…`).width > tw) t = t.slice(0, -1); tLines[1] = `${t.trimEnd()}…`; }
-    tLines.forEach((t, i) => ctx.fillText(t, ix, py + 196 + i * 78));
-    let top = Math.max(py + 196 + (tLines.length - 1) * 78 + 60, sy + sh + 40);
-
-    // 사진 — 이야기를 시작할 때 넣은 사진. 자르지 않고 칸에 맞춰, 흰 테를 두르고 살짝 기울여 붙인다
-    if (card.photo && card.photo.naturalWidth) {
-      const maxW = iw - 120, maxH = 330, k = Math.min(maxW / card.photo.naturalWidth, maxH / card.photo.naturalHeight);
-      const w = Math.round(card.photo.naturalWidth * k), h = Math.round(card.photo.naturalHeight * k), border = 16;
-      const cx = px + pw / 2, cy = top + border + h / 2;
-      ctx.save();
-      ctx.translate(cx, cy); ctx.rotate(-1.4 * Math.PI / 180);
-      ctx.shadowColor = 'rgba(59,34,14,.28)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 8;
-      ctx.fillStyle = '#ffffff'; ctx.fillRect(-w / 2 - border, -h / 2 - border, w + border * 2, h + border * 2 + (card.caption ? 44 : 0));
-      ctx.shadowColor = 'transparent';
-      ctx.drawImage(card.photo, -w / 2, -h / 2, w, h);
-      if (card.caption) {
-        ctx.fillStyle = '#7a6e64'; ctx.font = `400 26px ${BODY_FONT}`; ctx.textAlign = 'center';
-        let cap = card.caption; while (cap && ctx.measureText(cap).width > w) cap = cap.slice(0, -1);
-        ctx.fillText(cap === card.caption ? cap : `${cap.slice(0, -1)}…`, 0, h / 2 + border + 26);
-        ctx.textAlign = 'left';
-      }
-      ctx.restore();
-      top += h + border * 2 + (card.caption ? 44 : 0) + 34;
-    }
-
-    // 본문 — 줄 친 종이. 넘치면 글자를 줄이고, 그래도 넘치면 마지막 줄을 「…」로
-    const footH = 120, bottom = py + ph - footH;
-    let size = 40, lh = 72, lines;
-    for (;;) {
-      ctx.font = `400 ${size}px ${BODY_FONT}`;
-      lines = wrap(ctx, card.body || '', iw);
-      if (top + lines.length * lh <= bottom || size <= 30) break;
-      size -= 2; lh = Math.round(size * 1.78);
-    }
-    const max = Math.max(1, Math.floor((bottom - top) / lh));
-    const clipped = lines.length > max;
-    if (clipped) {
-      lines = lines.slice(0, max);
-      while (lines.length > 1 && !lines[lines.length - 1].trim()) lines.pop(); // 문단 사이 빈 줄에 「…」만 남지 않게
-      const n = lines.length - 1; let last = lines[n];
-      while (last && ctx.measureText(`${last}…`).width > iw) last = last.slice(0, -1);
-      lines[n] = `${last.trimEnd()}…`;
-    }
-    ctx.strokeStyle = 'rgba(160,130,105,.32)'; ctx.lineWidth = 2;
-    const rows = Math.floor((bottom - top) / lh);
-    for (let i = 0; i < rows; i++) { const y = top + (i + 1) * lh - lh * .28; ctx.beginPath(); ctx.moveTo(ix, y); ctx.lineTo(ix + iw, y); ctx.stroke(); }
-    ctx.fillStyle = '#3d322d';
-    lines.forEach((t, i) => ctx.fillText(t, ix, top + (i + 1) * lh - lh * .42));
-
-    // 누구의 이야기
-    ctx.fillStyle = SIGN(); ctx.font = `600 34px ${TITLE_FONT}`; ctx.textAlign = 'right';
-    ctx.fillText(card.who ? `— ${card.who}의 이야기` : '— 나의 이야기', px + pw - 70, py + ph - 56);
-    ctx.textAlign = 'left';
-    ctx.restore();
-
-    // 핀
-    const pinX = W / 2, pinY = py + 6;
-    ctx.fillStyle = 'rgba(40,20,10,.35)'; ctx.beginPath(); ctx.ellipse(pinX + 8, pinY + 14, 22, 12, 0, 0, Math.PI * 2); ctx.fill();
-    const pin = ctx.createRadialGradient(pinX - 8, pinY - 8, 4, pinX, pinY, 26);
-    pin.addColorStop(0, '#e46b5f'); pin.addColorStop(1, '#8d1f1c');
-    ctx.fillStyle = pin; ctx.beginPath(); ctx.arc(pinX, pinY, 24, 0, Math.PI * 2); ctx.fill();
-
-    // 맨 아래 — 내말싸미
-    ctx.fillStyle = '#fff6e6'; ctx.textAlign = 'center';
-    ctx.font = `600 38px ${TITLE_FONT}`; ctx.fillText('내말싸미', W / 2, H - 92);
-    ctx.font = `400 26px ${BODY_FONT}`; ctx.fillStyle = 'rgba(255,246,230,.85)';
-    ctx.fillText('목소리로 남긴 이야기 · naemalssami.com', W / 2, H - 52);
-    ctx.textAlign = 'left';
-
-    const blob = await new Promise((res) => c.toBlob(res, 'image/png'));
-    return {blob, clipped, url: URL.createObjectURL(blob)};
-  }
+  const draw = (card) => renderBoard(card, 'thin');
   const fileName = (title) => `${String(title || '엽서').replace(/[\\/:*?"<>|]/g, '').trim().slice(0, 40) || '엽서'}.png`;
-  window.MemoirPostcardImage = {render, fileName};
+  window.MemoirPostcardImage = {render: draw, fileName};
 }());
