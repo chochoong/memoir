@@ -59,6 +59,10 @@ class TimerSet:
         self.cancel_t1()
         self._t1 = asyncio.create_task(self._run("T1", self.t1_seconds, self.on_t1))
 
+    def t1_running(self) -> bool:
+        """무음 3초를 세는 중인가. 세지 않고 있으면 작은 소리라도 다시 걸어야 소리가 묶여 남지 않는다."""
+        return self._t1 is not None and not self._t1.done()
+
     def cancel_t1(self) -> None:
         if self._t1 and not self._t1.done():
             self._t1.cancel()

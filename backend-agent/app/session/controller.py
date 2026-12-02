@@ -260,6 +260,10 @@ class SessionController:
     _held_audio: list[bytes] = field(default_factory=list)
     _audio_mime: str = "audio/webm"
     _empty_streak: int = 0
+    # 이번 턴 소리 조각의 크기 — 주변 소리가 턴을 붙잡지 않게 (audio_chunk · _quiet)
+    _peak_level: float = 0.0
+    _chunks: int = 0
+    _quiet_chunks: int = 0
     _pending: asyncio.Task | None = None
     _clues: asyncio.Task | None = None
     _next_question: str | None = None
@@ -491,8 +495,39 @@ class SessionController:
         self.touch()
         self.machine.fire(Event.TTS_DONE)
         self._buffer = ""
+        self._reset_levels()
         self.timers.reset_t1()
         return self.snapshot()
+
+    def _reset_levels(self) -> None:
+        if self._chunks:
+            log.info("소리 조각 %d개 · 조용한 조각 %d개 (가장 큰 크기 %.4f)",
+                     self._chunks, self._quiet_chunks, self._peak_level)
+        self._peak_level, self._chunks, self._quiet_chunks = 0.0, 0, 0
+
+    def _quiet(self, data: bytes, mime: str) -> bool:
+        """
+        이 조각이 **이번 턴의 말씀보다 훨씬 작은 소리**인가 — 그렇다면 T1 을 늘리지 않는다 (12-02).
+
+        화면은 소리가 기준선을 넘을 때만 올리는데, 그 기준이 민감해 TV · 그릇 소리 같은 주변
+        소리도 올라온다. 올라올 때마다 T1 을 처음부터 세면 어르신이 말을 마쳐도 턴이 넘어가지
+        않는다. 그래서 이번 턴에서 가장 큰 조각의 SPEECH_QUIET_RATIO 배(기본 0.12 ≈ -18dB)보다
+        작은 조각은 「말씀이 이어진다」고 보지 않는다.
+
+        **소리는 버리지 않는다** — 전사에는 그대로 넣는다 (작게 말씀하신 끝말일 수 있다).
+        턴의 첫 조각은 늘 센다. 어르신 목소리만큼 큰 주변 소리(가까운 TV 대사)는 여기서 가릴 수
+        없다 — 그건 화면의 민감도가 막을 몫이다. SPEECH_QUIET_RATIO=0 이면 예전과 같다.
+        """
+        ratio = env_float("SPEECH_QUIET_RATIO", 0.12)
+        if not audiolib.is_pcm(mime):
+            return False
+        level = audiolib.pcm16_level(data)
+        self._chunks += 1
+        quiet = ratio > 0 and self._peak_level > 0 and level < self._peak_level * ratio
+        self._peak_level = max(self._peak_level, level)
+        if quiet:
+            self._quiet_chunks += 1
+        return quiet
 
     async def speech(self, text: str) -> dict:
         """
@@ -530,6 +565,8 @@ class SessionController:
             self._audio.append(data)
             if mime:
                 self._audio_mime = mime
+        if self._quiet(data, mime) and self.timers.t1_running():
+            return self.snapshot()              # 주변 소리 — 담기만 하고 무음 3초는 그대로 센다
         self.timers.reset_t1()
         return self.snapshot()
 
@@ -748,6 +785,7 @@ class SessionController:
         })
         self._buffer = ""
         self._audio.clear()
+        self._reset_levels()
         if self._held_audio:                    # 글로 턴이 끝났다 — 비켜 둔 소리는 더 붙일 데가 없다
             log.info("비켜 둔 소리 %d바이트는 쓰지 않는다 — 이번 턴은 글로 남았다",
                      sum(len(c) for c in self._held_audio))

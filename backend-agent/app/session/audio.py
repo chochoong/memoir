@@ -51,6 +51,20 @@ def pcm_rate(mime: str, default: int = DEFAULT_RATE) -> int:
     return default
 
 
+def pcm16_level(pcm: bytes) -> float:
+    """16비트 PCM 조각의 소리 크기(RMS, 0~1). 비었으면 0. 소리 내용은 보지 않는다 — 크기만 잰다."""
+    import array
+    import math
+    pcm = pcm[: len(pcm) - len(pcm) % 2]
+    if not pcm:
+        return 0.0
+    a = array.array("h")
+    a.frombytes(pcm)
+    if struct.pack("=h", 1) != struct.pack("<h", 1):   # 큰 끝 기계면 뒤집는다 (PCM 은 작은 끝)
+        a.byteswap()
+    return math.sqrt(sum(x * x for x in a) / len(a)) / 32768.0
+
+
 def pcm16_to_wav(pcm: bytes, rate: int = DEFAULT_RATE, channels: int = 1) -> bytes:
     """머리 없는 16비트 PCM 에 WAV 머리를 씌운다. 표본은 건드리지 않는다."""
     pcm = pcm[: len(pcm) - len(pcm) % 2]        # 반 토막 난 표본은 버린다
