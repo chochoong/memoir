@@ -4,7 +4,8 @@
      postcard-image — 엽서를 그림(PNG) 한 장으로 그린다. 「엽서 공유」가 글 대신 엽서 그 자체를 보내게.
        · v1.29 가로형 (팀 레퍼런스 「가로형 엽서 v1.0」) — 진한 갈색 테두리 엽서 · 왼쪽 줄 친 본문 · 가운데 줄 · 오른쪽 테 두른 사진과 설명
          · 오른쪽 위 우표(그 엽서 아이콘) · 날짜 소인 · 물결 · 오른쪽 아래 「— 누구의 이야기」
-       · 얇은 코르크 띠 + 핀 (보드 느낌은 남기되 엽서 크기는 그대로) — 휴대폰 · PC 모두 같은 그림 (팀 결정)
+       · 얇은 보드 띠 + 핀 (보드 느낌은 남기되 엽서 크기는 그대로) — 휴대폰 · PC 모두 같은 그림 (팀 결정)
+       · v1.30: 띠는 엽서보기 보드와 같은 밝은 오트밀(민무늬) + 갈색 틀
        · 보드에서 연노랑인 엽서(card.yellow)는 그림도 연노랑
        · 사진이 없으면 글이 엽서 폭 전체를 쓴다. 세로 사진은 칸 안에 자르지 않고 맞춘다
        · 서버 없이 이 기기에서만 그린다. 글이 길면 글자를 줄이고, 그래도 넘치면 「…」로 끝낸다(전체 글은 함께 보내는 글에)
@@ -107,12 +108,13 @@
     const blob = await new Promise((res) => c.toBlob(res, 'image/png'));
     return {blob, clipped, url: URL.createObjectURL(blob)};
   }
-  // ── 코르크 보드 판 ──
-  function corkFill(ctx, w, h, seed) {
-    const g = ctx.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#c99e70'); g.addColorStop(1, '#b4865a');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-    let s = seed || 7; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-    for (let i = 0; i < Math.round(w * h / 560); i++) { ctx.fillStyle = rnd() > .5 ? 'rgba(92,58,30,.16)' : 'rgba(255,236,200,.14)'; ctx.fillRect(rnd() * w, rnd() * h, 2 + rnd() * 3, 2 + rnd() * 3); }
+  // ── 보드 띠 — v1.30 밝은 오트밀(민무늬) + 갈색 틀. 엽서보기 보드와 같은 바탕 ──
+  function boardFill(ctx, w, h) {
+    ctx.fillStyle = '#d7c9b3'; ctx.fillRect(0, 0, w, h);
+    const hi = ctx.createRadialGradient(w * .3, h * .15, 0, w * .3, h * .15, Math.max(w, h) * .65); hi.addColorStop(0, '#e1d5c2'); hi.addColorStop(1, 'rgba(225,213,194,0)');
+    ctx.fillStyle = hi; ctx.fillRect(0, 0, w, h);
+    const lo = ctx.createRadialGradient(w * .8, h * .95, 0, w * .8, h * .95, Math.max(w, h) * .6); lo.addColorStop(0, '#cfc0a8'); lo.addColorStop(1, 'rgba(207,192,168,0)');
+    ctx.fillStyle = lo; ctx.fillRect(0, 0, w, h);
   }
   function pinAt(ctx, x, y, r) {
     ctx.fillStyle = 'rgba(40,20,10,.35)'; ctx.beginPath(); ctx.ellipse(x + r * .35, y + r * .6, r * .95, r * .5, 0, 0, 7); ctx.fill();
@@ -126,8 +128,8 @@
     if (kind === 'thin') { const band = 34; scale = 1; W2 = cw + band * 2; foot = 92; H2 = ch + band + foot; ox = band; oy = band; rot = 0; }
     else { W2 = 1600; scale = 0.84; ox = (W2 - cw * scale) / 2; oy = 110; H2 = Math.round(oy + ch * scale + 170); rot = -1.2; foot = 0; }
     const c = document.createElement('canvas'); c.width = W2; c.height = H2; const ctx = c.getContext('2d');
-    corkFill(ctx, W2, H2, 7);
-    if (kind !== 'thin') { ctx.strokeStyle = '#7a5235'; ctx.lineWidth = 30; ctx.strokeRect(15, 15, W2 - 30, H2 - 30); }
+    boardFill(ctx, W2, H2);
+    ctx.strokeStyle = '#8b6a4b'; ctx.lineWidth = kind === 'thin' ? 12 : 30; ctx.strokeRect(ctx.lineWidth / 2, ctx.lineWidth / 2, W2 - ctx.lineWidth, H2 - ctx.lineWidth);
     ctx.save();
     const w = cw * scale, h = ch * scale;
     ctx.translate(ox + w / 2, oy + h / 2); ctx.rotate(rot * Math.PI / 180);
@@ -138,9 +140,9 @@
     pinAt(ctx, ox + w / 2, oy + 6, kind === 'thin' ? 20 : 24);
     ctx.textAlign = 'center';
     const fy = kind === 'thin' ? H2 - 34 : H2 - 70;
-    ctx.fillStyle = '#fff6e6'; ctx.font = `600 ${kind === 'thin' ? 32 : 38}px ${TITLE_FONT}`;
-    if (kind === 'thin') { ctx.textAlign = 'left'; ctx.fillText('내말싸미', ox + 4, fy); ctx.font = `400 24px ${SANS}`; ctx.fillStyle = 'rgba(255,246,230,.88)'; ctx.fillText('목소리로 남긴 이야기 · naemalssami.com', ox + 150, fy - 2); }
-    else { ctx.fillText('내말싸미', W2 / 2, fy - 36); ctx.font = `400 26px ${SANS}`; ctx.fillStyle = 'rgba(255,246,230,.85)'; ctx.fillText('목소리로 남긴 이야기 · naemalssami.com', W2 / 2, fy); }
+    ctx.fillStyle = '#5a3a22'; ctx.font = `600 ${kind === 'thin' ? 32 : 38}px ${TITLE_FONT}`;
+    if (kind === 'thin') { ctx.textAlign = 'left'; ctx.fillText('내말싸미', ox + 4, fy); ctx.font = `400 24px ${SANS}`; ctx.fillStyle = '#7a5f45'; ctx.fillText('목소리로 남긴 이야기 · naemalssami.com', ox + 150, fy - 2); }
+    else { ctx.fillText('내말싸미', W2 / 2, fy - 36); ctx.font = `400 26px ${SANS}`; ctx.fillStyle = '#7a5f45'; ctx.fillText('목소리로 남긴 이야기 · naemalssami.com', W2 / 2, fy); }
     ctx.textAlign = 'left';
     const blob = await new Promise((res) => c.toBlob(res, 'image/png'));
     return {blob, clipped: inner.clipped, url: URL.createObjectURL(blob)};

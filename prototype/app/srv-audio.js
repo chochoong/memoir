@@ -168,18 +168,30 @@
   const RATE = 16000;
   const MIME = `audio/pcm;rate=${RATE}`;
   const FRAME = 4096;
-  const PREROLL_MS = 300;
-  const CLOSE_MS = 600;
   const FLUSH_MS = 1000;
   // 말머리만은 빨리 올린다 (recorder.ts FIRST_FLUSH_MS 와 같다). 서버는 무음 3초로 말씀을
   // 확정한 뒤에도 질문이 나가기 전까지는 이어진 말씀을 받아 확정을 물린다(이어 듣기).
   // 그 창이 T2(3초)뿐이라, 첫 조각을 1초 뒤에 올리면 다시 시작하신 말이 창을 넘긴다.
   const FIRST_FLUSH_MS = 300;
-  const FLOOR_MIN = 0.004;
-  const OPEN_MULT = 3.5;
-  const CLOSE_MULT = 2.0;
-  const OPEN_MULT_MIN = 2.0;
-  const OPEN_MULT_MAX = 6.0;
+  // 소리 감지 기준 — v1.31 부터 Srv.CONFIG.mic 에서 읽는다 (덜 민감하게 · 실제 휴대폰으로 맞추기 쉽게).
+  // 기본값은 아래 DEFAULT_MIC, 시험 · 맞추기용으로 주소 ?mic=openMult,openMultMin,floorMin,openHoldMs (이 탭에서만)
+  const DEFAULT_MIC = {openMult: 5.0, openMultMin: 3.0, openMultMax: 6.0, floorMin: 0.01, openHoldMs: 200, prerollMs: 500, closeMult: 2.0, closeMs: 600};
+  function micConfig() {
+    const base = Object.assign({}, DEFAULT_MIC, (window.Srv && window.Srv.CONFIG && window.Srv.CONFIG.mic) || {});
+    try {
+      const q = new URLSearchParams(location.search).get('mic');
+      if (q) {
+        const [a, b, c, d] = q.split(',').map(Number), ok = (v, lo, hi) => Number.isFinite(v) && v >= lo && v <= hi;
+        if (ok(a, 1, 20)) base.openMult = a;
+        if (ok(b, 1, 20)) base.openMultMin = b;
+        if (ok(c, 0, 0.2)) base.floorMin = c;
+        if (ok(d, 0, 1000)) base.openHoldMs = d;
+        base.openMultMax = Math.max(base.openMultMax, base.openMultMin);
+        base.prerollMs = Math.max(base.prerollMs, base.openHoldMs + 300);
+      }
+    } catch (_) { /* 기본값 */ }
+    return base;
+  }
   const PEAK_RATIO_MIN = 3.0;
   const PEAK_RISE = 0.2;
   const PEAK_FALL = 0.997;
@@ -234,8 +246,12 @@
     mute.gain.value = 0;
     const rs = new Resampler(ctx.sampleRate, RATE);
 
+    const M = micConfig();
+    const PREROLL_MS = M.prerollMs, CLOSE_MS = M.closeMs, FLOOR_MIN = M.floorMin, OPEN_MULT = M.openMult,
+      CLOSE_MULT = M.closeMult, OPEN_MULT_MIN = M.openMultMin, OPEN_MULT_MAX = M.openMultMax, OPEN_HOLD_MS = M.openHoldMs;
     let floor = 0.02, peak = 0, voiced = false;
-    let belowMs = 0, sinceFlush = 0;
+    let belowMs = 0, sinceFlush = 0, aboveMs = 0;
+    const WIN_STEPS = 8; let win = [];   // 최근 80ms (10ms × 8) 소리 크기 — 여는 판단용
     let headSent = false;       // 이 구간의 말머리를 올렸나 (FIRST_FLUSH_MS)
     let pending = [], preroll = [], prerollMs = 0;
     let stopped = false, active = false;
@@ -286,8 +302,22 @@
         while (prerollMs > PREROLL_MS && preroll.length > 1) {
           prerollMs -= (preroll.shift().length / RATE) * 1000;
         }
-        if (rms > g.open) {
-          voiced = true; belowMs = 0; sinceFlush = 0; headSent = false;
+        // 기준을 OPEN_HOLD_MS 동안 이어서 넘어야 연다 — 짧은 「탁」(그릇 · 문 소리)은 말 시작으로 보지 않는다.
+        // 10ms 마다 「최근 80ms 평균 크기」로 잰다: 「탁」(수십 ms)은 80ms 를 더해도 0.2초를 못 채우고,
+        // 말은 음절 사이 짧은 틈(약 0.1초 미만)을 80ms 평균이 메워 이어진 소리로 본다.
+        // 기다린 동안의 소리는 preroll 에 남아 있어 첫마디가 잘리지 않는다.
+        const step = Math.max(1, Math.round(ctx.sampleRate / 100)), stepMs = (step / ctx.sampleRate) * 1000;
+        let opened = false;
+        for (let o = 0; o < input.length && !opened; o += step) {
+          let ss = 0; const end = Math.min(input.length, o + step);
+          for (let i = o; i < end; i++) ss += input[i] * input[i];
+          win.push(ss / (end - o)); if (win.length > WIN_STEPS) win.shift();
+          const level = Math.sqrt(win.reduce((x, y) => x + y, 0) / win.length);
+          aboveMs = level > g.open ? aboveMs + stepMs : 0;
+          if (OPEN_HOLD_MS <= 0 ? aboveMs > 0 : aboveMs >= OPEN_HOLD_MS) opened = true;
+        }
+        if (opened) {
+          voiced = true; belowMs = 0; sinceFlush = 0; headSent = false; aboveMs = 0; win = [];
           pending = preroll; preroll = []; prerollMs = 0;
         }
       } else {
@@ -297,7 +327,7 @@
         if (belowMs >= CLOSE_MS) { voiced = false; flush(); }
         else if (sinceFlush >= (headSent ? FLUSH_MS : FIRST_FLUSH_MS)) { headSent = true; flush(); }
       }
-      if (opts.onLevel) opts.onLevel({ rms, voiced, floor, peak, open: g.open, auto: g.auto });
+      if (opts.onLevel) opts.onLevel({ rms, voiced, floor, peak, open: g.open, close: g.close, auto: g.auto });
     };
 
     src.connect(node); node.connect(mute); mute.connect(ctx.destination);
@@ -306,7 +336,7 @@
       // 듣는 동안에만 켠다. 낭독 중에 켜 두면 스피커 소리가 마이크로 되돌아와
       // T1 이 영영 리셋된다.
       setActive(on) {
-        if (!on) { voiced = false; pending = []; preroll = []; prerollMs = 0; belowMs = 0; sinceFlush = 0; }
+        if (!on) { voiced = false; pending = []; preroll = []; prerollMs = 0; belowMs = 0; sinceFlush = 0; aboveMs = 0; win = []; }
         active = on;
       },
       // 모아 둔 소리를 지금 올린다. 「녹음 정지」 직전에 부른다 — setActive(false) 는
@@ -323,5 +353,5 @@
       },
     };
   }
-  window.SrvAudio = { speaker, startRecorder, MIME, RATE };
+  window.SrvAudio = { speaker, startRecorder, MIME, RATE, micConfig };
 }());
