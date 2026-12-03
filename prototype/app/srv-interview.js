@@ -14,6 +14,28 @@
      ═══════════════════════════════════════════════════════════════ */
   const {api, AUTH, CONFIG, LINK, log, sleep} = window.Srv;
   const {speaker, startRecorder, MIME} = window.SrvAudio;
+  // 마이크 맞추기 표시 (?micdebug=1) — 실제 휴대폰에서 조용한 방 · TV 켠 방을 비교하며 CONFIG.mic 을 맞출 때 쓴다.
+  // 소리 크기 · 바닥(주변 소리) · 여는 기준 · 열림 여부와, 연 횟수 · 올린 조각 수를 화면 아래에 띄운다. 운영 기본은 꺼짐
+  const micDebug = (() => {
+    if (new URLSearchParams(location.search).get('micdebug') !== '1') return null;
+    const box = document.createElement('div');
+    box.id = 'mic-debug'; box.setAttribute('aria-hidden', 'true');
+    box.style.cssText = 'position:fixed;left:8px;right:8px;bottom:84px;z-index:200;padding:8px 10px;border-radius:10px;background:#2b2520e6;color:#fff;font:12px/1.5 ui-monospace,monospace;pointer-events:none';
+    box.innerHTML = '<div class="md-txt"></div><div style="position:relative;height:10px;margin-top:4px;background:#ffffff22;border-radius:5px"><i class="md-bar" style="position:absolute;left:0;top:0;bottom:0;background:#9fd19a;border-radius:5px"></i><i class="md-open" style="position:absolute;top:-3px;bottom:-3px;width:2px;background:#f5b420"></i><i class="md-floor" style="position:absolute;top:-3px;bottom:-3px;width:2px;background:#9ab6d9"></i></div>';
+    document.body.append(box);
+    const M = window.SrvAudio.micConfig ? window.SrvAudio.micConfig() : {};
+    let opens = 0, wasOn = false, last = 0;
+    const x = (v) => `${Math.min(100, Math.sqrt(Math.max(0, v) / 0.3) * 100).toFixed(1)}%`;   // 작은 소리도 보이게 제곱근 눈금
+    return (l) => {
+      if (l.voiced && !wasOn) opens++;
+      wasOn = l.voiced;
+      const now = performance.now(); if (now - last < 120) return; last = now;
+      box.querySelector('.md-txt').textContent = `${l.voiced ? '● 말 듣는 중' : '○ 대기'}  소리 ${l.rms.toFixed(4)} · 바닥 ${l.floor.toFixed(4)} · 여는 기준 ${l.open.toFixed(4)}${l.auto ? '(자동)' : ''} · 연 횟수 ${opens}\n기준: 배수 ${M.openMult}/${M.openMultMin} · 최소 ${M.floorMin} · 유지 ${M.openHoldMs}ms`;
+      box.querySelector('.md-txt').style.whiteSpace = 'pre-line';
+      const bar = box.querySelector('.md-bar'); bar.style.width = x(l.rms); bar.style.background = l.voiced ? '#e07a5f' : '#9fd19a';
+      box.querySelector('.md-open').style.left = x(l.open); box.querySelector('.md-floor').style.left = x(l.floor);
+    };
+  })();
 
   let snap = null, sessionId = null, recorder = null;
   let pollTimer = null, pollBusy = false, spoken = null, uploadQueue = Promise.resolve();
@@ -189,7 +211,7 @@
   async function openMic() {
     if (recorder) return recorder;
     recorder = await startRecorder({
-      onLevel: (l) => { level = l.rms; },
+      onLevel: (l) => { level = l.rms; if (micDebug) micDebug(l); },
       onChunk: (pcm) => {
         if (!sessionId || !micOpen()) return;
         uploadQueue = uploadQueue

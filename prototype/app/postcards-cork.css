@@ -177,3 +177,49 @@
   .pv-held .pv-head { height: 74px; }
   .pc-held.pv-held .pc-held-photo { margin-top: 4px; }
 }
+
+/* ═══ v1.30 · 보드 바탕 — 코르크 → 밝은 오트밀(민무늬) · 갈색 틀 유지 (팀 결정: 질감 민무늬 · 테두리 유지)
+   무늬 없이 색과 아주 옅은 명암만 (점 무늬 펠트는 휴대폰에서 세고 도트처럼 보여 뺐다) ═══ */
+#record-list:has(> .pc-slot) {
+  border: 7px solid #8b6a4b;
+  box-shadow: inset 0 0 0 1px #00000012, inset 0 6px 18px #5a3a2212, 0 6px 16px #4a2f1420;
+  background: radial-gradient(ellipse at 30% 15%, #e1d5c2, transparent 65%), radial-gradient(ellipse at 80% 95%, #cfc0a8, transparent 60%), #d7c9b3;
+}
+@media (max-width: 760px) { #record-list:has(> .pc-slot) { border-width: 5px; } }
+
+/* ═══ v1.30 · PC(761px 이상) 엽서는 가로 — 「엽서 공유」 그림과 같은 배치 (팀 결정). 휴대폰은 세로 그대로 ═══
+   왼쪽: 분류 · 제목 · 줄 친 본문 / 오른쪽 위: 물결 · 소인 · 우표, 그 아래 사진 / 맨 아래: 누구의 이야기. 사진이 없으면 본문이 폭 전체 */
+@media (min-width: 761px) {
+  #record-list:has(> .pc-slot) { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 40px 30px; }
+  #record-list > .pc-slot > .postcard-card.pv-card { aspect-ratio: 4 / 3; }
+  .postcard-card .pv-in { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "cat head" "title head" "body photo" "who who"; column-gap: 14px; padding: 14px 16px 10px; }
+  .postcard-card .pv-in .pv-text, .postcard-card .pv-in.has-photo:has(.pv-frame) .pv-text { display: contents; }   /* 사진 엽서도 글 판을 보인다 (휴대폰 규칙보다 우선) */
+  .postcard-card .pv-in .pv-ptitle, .postcard-card .pv-in.has-photo:has(.pv-frame) .pv-ptitle { display: none; }
+  .postcard-card .pv-head { grid-area: head; height: auto; align-self: start; margin: -2px -6px 4px 0; }
+  .postcard-card .pv-cat { grid-area: cat; align-self: end; margin-top: 4px; }
+  .postcard-card .pv-title { grid-area: title; font-size: 18px; margin-bottom: 6px; }
+  .postcard-card .pv-body { grid-area: body; font-size: 13px; line-height: 25px; background: repeating-linear-gradient(transparent 0 23px, #e0d2bd 23px 24.5px, transparent 24.5px 25px);
+    -webkit-mask-image: linear-gradient(#000 calc(100% - 25px), transparent); mask-image: linear-gradient(#000 calc(100% - 25px), transparent); }
+  .postcard-card .pv-frame { grid-area: photo; align-self: start; margin: 2px 0 0; padding: 5px; }
+  .postcard-card .pv-in:not(:has(.pv-frame)) .pv-body { grid-column: 1 / -1; }
+  .postcard-card .pv-who { grid-area: who; margin-top: 4px; font-size: 12px; }
+  .postcard-card .pv-wave { width: 38px; height: 20px; margin-bottom: 8px; }
+  .postcard-card .pv-mark { width: 44px; height: 44px; margin-right: -12px; font-size: 9.5px; }
+  .postcard-card .pv-stamp { width: 50px; height: 56px; }
+  .postcard-card .pv-stamp .icon { width: 20px; height: 20px; }
+  /* 펼친 엽서도 가로 */
+  .pc-held.pv-held { width: min(920px, 92vw); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); column-gap: 32px; align-items: start; padding: 26px 36px 24px;
+    grid-template-areas: "meta head" "title head" "body photo" "who who" "note note" "confirm confirm" "actions actions"; }
+  .pv-held .pv-head { grid-area: head; margin: 0 -10px 0 0; }
+  .pv-held .pc-meta { grid-area: meta; align-self: end; }
+  .pc-held.pv-held h2 { grid-area: title; margin: 2px 0 10px; }
+  .pv-held .pc-held-photo { grid-area: photo; width: auto; margin: 0; }
+  .pv-held .pc-held-photo img { width: 100%; max-height: 300px; object-fit: contain; }
+  .pv-held .pc-body { grid-area: body; }
+  .pv-held:not(:has(.pc-held-photo)) .pc-body { grid-column: 1 / -1; }
+  .pv-held .pv-who { grid-area: who; }
+  .pv-held .pc-note { grid-area: note; }
+  .pv-held .pc-confirm { grid-area: confirm; }
+  .pv-held .pc-actions { grid-area: actions; }
+}

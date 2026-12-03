@@ -3124,6 +3124,52 @@ body.pre-login .side-nav [data-locked]::after {
   .pc-held.pv-held .pc-held-photo { margin-top: 4px; }
 }
 
+/* ═══ v1.30 · 보드 바탕 — 코르크 → 밝은 오트밀(민무늬) · 갈색 틀 유지 (팀 결정: 질감 민무늬 · 테두리 유지)
+   무늬 없이 색과 아주 옅은 명암만 (점 무늬 펠트는 휴대폰에서 세고 도트처럼 보여 뺐다) ═══ */
+#record-list:has(> .pc-slot) {
+  border: 7px solid #8b6a4b;
+  box-shadow: inset 0 0 0 1px #00000012, inset 0 6px 18px #5a3a2212, 0 6px 16px #4a2f1420;
+  background: radial-gradient(ellipse at 30% 15%, #e1d5c2, transparent 65%), radial-gradient(ellipse at 80% 95%, #cfc0a8, transparent 60%), #d7c9b3;
+}
+@media (max-width: 760px) { #record-list:has(> .pc-slot) { border-width: 5px; } }
+
+/* ═══ v1.30 · PC(761px 이상) 엽서는 가로 — 「엽서 공유」 그림과 같은 배치 (팀 결정). 휴대폰은 세로 그대로 ═══
+   왼쪽: 분류 · 제목 · 줄 친 본문 / 오른쪽 위: 물결 · 소인 · 우표, 그 아래 사진 / 맨 아래: 누구의 이야기. 사진이 없으면 본문이 폭 전체 */
+@media (min-width: 761px) {
+  #record-list:has(> .pc-slot) { grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 40px 30px; }
+  #record-list > .pc-slot > .postcard-card.pv-card { aspect-ratio: 4 / 3; }
+  .postcard-card .pv-in { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-areas: "cat head" "title head" "body photo" "who who"; column-gap: 14px; padding: 14px 16px 10px; }
+  .postcard-card .pv-in .pv-text, .postcard-card .pv-in.has-photo:has(.pv-frame) .pv-text { display: contents; }   /* 사진 엽서도 글 판을 보인다 (휴대폰 규칙보다 우선) */
+  .postcard-card .pv-in .pv-ptitle, .postcard-card .pv-in.has-photo:has(.pv-frame) .pv-ptitle { display: none; }
+  .postcard-card .pv-head { grid-area: head; height: auto; align-self: start; margin: -2px -6px 4px 0; }
+  .postcard-card .pv-cat { grid-area: cat; align-self: end; margin-top: 4px; }
+  .postcard-card .pv-title { grid-area: title; font-size: 18px; margin-bottom: 6px; }
+  .postcard-card .pv-body { grid-area: body; font-size: 13px; line-height: 25px; background: repeating-linear-gradient(transparent 0 23px, #e0d2bd 23px 24.5px, transparent 24.5px 25px);
+    -webkit-mask-image: linear-gradient(#000 calc(100% - 25px), transparent); mask-image: linear-gradient(#000 calc(100% - 25px), transparent); }
+  .postcard-card .pv-frame { grid-area: photo; align-self: start; margin: 2px 0 0; padding: 5px; }
+  .postcard-card .pv-in:not(:has(.pv-frame)) .pv-body { grid-column: 1 / -1; }
+  .postcard-card .pv-who { grid-area: who; margin-top: 4px; font-size: 12px; }
+  .postcard-card .pv-wave { width: 38px; height: 20px; margin-bottom: 8px; }
+  .postcard-card .pv-mark { width: 44px; height: 44px; margin-right: -12px; font-size: 9.5px; }
+  .postcard-card .pv-stamp { width: 50px; height: 56px; }
+  .postcard-card .pv-stamp .icon { width: 20px; height: 20px; }
+  /* 펼친 엽서도 가로 */
+  .pc-held.pv-held { width: min(920px, 92vw); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); column-gap: 32px; align-items: start; padding: 26px 36px 24px;
+    grid-template-areas: "meta head" "title head" "body photo" "who who" "note note" "confirm confirm" "actions actions"; }
+  .pv-held .pv-head { grid-area: head; margin: 0 -10px 0 0; }
+  .pv-held .pc-meta { grid-area: meta; align-self: end; }
+  .pc-held.pv-held h2 { grid-area: title; margin: 2px 0 10px; }
+  .pv-held .pc-held-photo { grid-area: photo; width: auto; margin: 0; }
+  .pv-held .pc-held-photo img { width: 100%; max-height: 300px; object-fit: contain; }
+  .pv-held .pc-body { grid-area: body; }
+  .pv-held:not(:has(.pc-held-photo)) .pc-body { grid-column: 1 / -1; }
+  .pv-held .pv-who { grid-area: who; }
+  .pv-held .pc-note { grid-area: note; }
+  .pv-held .pc-confirm { grid-area: confirm; }
+  .pv-held .pc-actions { grid-area: actions; }
+}
+
 </style>
   <style data-from="library-pull.css">
 /* 2. 책장에서 책을 꺼내 펼치는 연출 — prototype/bookshelf.html 「02 꺼내는 책」(.fly …)을 옮김 */
@@ -4997,7 +5043,7 @@ html.tone-warm-btn body:not(.ebook-mode) .primary:hover { background:#dca21d; bo
     const CONFIG = {
     // 화면 아래와 개발용 패널에 그대로 찍힌다. 「고친 게 반영이 안 된 것 같다」는
     // 대부분 예전 파일이 열려 있는 경우라서, 눈으로 확인할 자리를 만들어 둔다.
-    version: 'v1.29 · 2026-12-02 (develop 8f751d7 기준 · 엽서 보드 새 모양(우표 · 소인 · 물결 · 사진 아래 제목) · 휴대폰 엽서 낮게 · 펼친 엽서 같은 모양 · 엽서 공유 그림 가로형(얇은 코르크 띠) · 만드는 중 창 문구 한 줄 · ⓘ 기다리는 동안 안내 · 마지막 쪽 편지지 · 수정하기/지우기 단추 · 지우기 확인 창 · 가족 음성편지 · 끄는 동안 탭 실선 테두리 · 예시 자서전 미리 넣기(?sample=1) · 사진 편집 PC 왼쪽 목차 · 휴대폰 알약 탭 · 끌 때 커지는 탭 · 장 탭을 머리 바로 아래 고정 · 탭에 놓으면 그 장 맨 앞 · 되돌리기 · 사진 끌어서 옮기기 · 사진 편집 단추 평평한 노랑 · 뒤 탭 = 테두리 색 · 장 탭 서류철 모양 · 휴대폰 탭 제목 생략 · 자서전 사진 편집 — 서버 계약 9-C1 연결 / 첫 화면 최근 이야기 색 / 책에 넣지 못한 사진 안내 / PC 책 읽기 잔무늬 제거)',
+    version: 'v1.31 · 2026-12-02 (develop 5b8a8b0 기준 · 인터뷰 마이크 덜 민감하게(CONFIG.mic · ?mic= · ?micdebug=1) · 엽서 보드 밝은 오트밀 · PC 엽서 가로 · 펼친 엽서 PC 가로 · 공유 그림 띠 오트밀 · 엽서 보드 새 모양(우표 · 소인 · 물결 · 사진 아래 제목) · 휴대폰 엽서 낮게 · 펼친 엽서 같은 모양 · 엽서 공유 그림 가로형(얇은 코르크 띠) · 만드는 중 창 문구 한 줄 · ⓘ 기다리는 동안 안내 · 마지막 쪽 편지지 · 수정하기/지우기 단추 · 지우기 확인 창 · 가족 음성편지 · 끄는 동안 탭 실선 테두리 · 예시 자서전 미리 넣기(?sample=1) · 사진 편집 PC 왼쪽 목차 · 휴대폰 알약 탭 · 끌 때 커지는 탭 · 장 탭을 머리 바로 아래 고정 · 탭에 놓으면 그 장 맨 앞 · 되돌리기 · 사진 끌어서 옮기기 · 사진 편집 단추 평평한 노랑 · 뒤 탭 = 테두리 색 · 장 탭 서류철 모양 · 휴대폰 탭 제목 생략 · 자서전 사진 편집 — 서버 계약 9-C1 연결 / 첫 화면 최근 이야기 색 / 책에 넣지 못한 사진 안내 / PC 책 읽기 잔무늬 제거)',
 
     // 이 화면을 백엔드가 직접 서빙하면(web/ 폴더) 빈 문자열 그대로 둔다.
     // 다른 포트에서 열어 시험할 때만 'http://127.0.0.1:8010' 처럼 채운다.
@@ -5110,6 +5156,20 @@ html.tone-warm-btn body:not(.ebook-mode) .primary:hover { background:#dca21d; bo
     // 서버에 붙었다 (main 66acce1 · backend-agent/app/session/memoir.py). 실패 문구는
     // 서버의 _MEMOIR_SAYS 와 같다.
     // 가족 음성편지 (10-C1): 최대 300초 · 8MB · webm(Opus) / mp4(AAC). 길이 · 크기 · 형식은 서버가 다시 잰다.
+    // 인터뷰 마이크 — 「말이 시작됐다」로 볼 소리 기준 (srv-audio.js). v1.31: 주변 소리(TV · 그릇 · 옆 사람 말)가
+    // 말씀으로 올라가지 않게 덜 민감하게 (서버 5b8a8b0 와 짝). 너무 둔하면 작은 목소리 · 첫마디가 잘리니 실제 휴대폰으로 맞춘다.
+    // 휴대폰에서 바로 맞춰 보기: 주소 뒤 ?mic=5,3,0.01,200 (openMult, openMultMin, floorMin, openHoldMs 순 · 이 탭에서만)
+    //                          ?micdebug=1 → 인터뷰 화면에 소리 크기 · 기준선 · 열림 여부를 띄운다
+    mic: {
+      openMult: 5.0,      // 주변 소리(바닥)의 몇 배가 되면 말 시작으로 볼지 (예전 3.5)
+      openMultMin: 3.0,   // 자동으로 맞출 때 이 배수 아래로는 안 내려간다 (예전 2.0)
+      openMultMax: 6.0,   // 자동으로 맞출 때 이 배수 위로는 안 올라간다
+      floorMin: 0.01,     // 이보다 작은 소리는 무시 (예전 0.004)
+      openHoldMs: 200,    // 기준을 이만큼 이어서 넘어야 연다 — 짧은 「탁」 소리 무시 (예전 0: 한 번 넘으면 바로)
+      prerollMs: 500,     // 열기 전 소리를 이만큼 붙여 올린다 — 위 0.2초 기다리는 동안의 첫마디가 잘리지 않게 (예전 300)
+      closeMult: 2.0,     // 닫는 기준 = 여는 기준 × closeMult / openMult
+      closeMs: 600,       // 기준 아래로 이만큼 이어지면 그 구간을 닫고 올린다
+    },
     voice: {
       maxSec: 300,
       warnSec: 30,          // 끝나기 30초 전 안내 (지시서 「UI 제안」 — 화면 검토에서 합의, false 로 끄기)
@@ -9344,18 +9404,30 @@ renderRecent();renderQuestion();setInterviewMode('reading');show(location.hash.s
   const RATE = 16000;
   const MIME = `audio/pcm;rate=${RATE}`;
   const FRAME = 4096;
-  const PREROLL_MS = 300;
-  const CLOSE_MS = 600;
   const FLUSH_MS = 1000;
   // 말머리만은 빨리 올린다 (recorder.ts FIRST_FLUSH_MS 와 같다). 서버는 무음 3초로 말씀을
   // 확정한 뒤에도 질문이 나가기 전까지는 이어진 말씀을 받아 확정을 물린다(이어 듣기).
   // 그 창이 T2(3초)뿐이라, 첫 조각을 1초 뒤에 올리면 다시 시작하신 말이 창을 넘긴다.
   const FIRST_FLUSH_MS = 300;
-  const FLOOR_MIN = 0.004;
-  const OPEN_MULT = 3.5;
-  const CLOSE_MULT = 2.0;
-  const OPEN_MULT_MIN = 2.0;
-  const OPEN_MULT_MAX = 6.0;
+  // 소리 감지 기준 — v1.31 부터 Srv.CONFIG.mic 에서 읽는다 (덜 민감하게 · 실제 휴대폰으로 맞추기 쉽게).
+  // 기본값은 아래 DEFAULT_MIC, 시험 · 맞추기용으로 주소 ?mic=openMult,openMultMin,floorMin,openHoldMs (이 탭에서만)
+  const DEFAULT_MIC = {openMult: 5.0, openMultMin: 3.0, openMultMax: 6.0, floorMin: 0.01, openHoldMs: 200, prerollMs: 500, closeMult: 2.0, closeMs: 600};
+  function micConfig() {
+    const base = Object.assign({}, DEFAULT_MIC, (window.Srv && window.Srv.CONFIG && window.Srv.CONFIG.mic) || {});
+    try {
+      const q = new URLSearchParams(location.search).get('mic');
+      if (q) {
+        const [a, b, c, d] = q.split(',').map(Number), ok = (v, lo, hi) => Number.isFinite(v) && v >= lo && v <= hi;
+        if (ok(a, 1, 20)) base.openMult = a;
+        if (ok(b, 1, 20)) base.openMultMin = b;
+        if (ok(c, 0, 0.2)) base.floorMin = c;
+        if (ok(d, 0, 1000)) base.openHoldMs = d;
+        base.openMultMax = Math.max(base.openMultMax, base.openMultMin);
+        base.prerollMs = Math.max(base.prerollMs, base.openHoldMs + 300);
+      }
+    } catch (_) { /* 기본값 */ }
+    return base;
+  }
   const PEAK_RATIO_MIN = 3.0;
   const PEAK_RISE = 0.2;
   const PEAK_FALL = 0.997;
@@ -9410,8 +9482,12 @@ renderRecent();renderQuestion();setInterviewMode('reading');show(location.hash.s
     mute.gain.value = 0;
     const rs = new Resampler(ctx.sampleRate, RATE);
 
+    const M = micConfig();
+    const PREROLL_MS = M.prerollMs, CLOSE_MS = M.closeMs, FLOOR_MIN = M.floorMin, OPEN_MULT = M.openMult,
+      CLOSE_MULT = M.closeMult, OPEN_MULT_MIN = M.openMultMin, OPEN_MULT_MAX = M.openMultMax, OPEN_HOLD_MS = M.openHoldMs;
     let floor = 0.02, peak = 0, voiced = false;
-    let belowMs = 0, sinceFlush = 0;
+    let belowMs = 0, sinceFlush = 0, aboveMs = 0;
+    const WIN_STEPS = 8; let win = [];   // 최근 80ms (10ms × 8) 소리 크기 — 여는 판단용
     let headSent = false;       // 이 구간의 말머리를 올렸나 (FIRST_FLUSH_MS)
     let pending = [], preroll = [], prerollMs = 0;
     let stopped = false, active = false;
@@ -9462,8 +9538,22 @@ renderRecent();renderQuestion();setInterviewMode('reading');show(location.hash.s
         while (prerollMs > PREROLL_MS && preroll.length > 1) {
           prerollMs -= (preroll.shift().length / RATE) * 1000;
         }
-        if (rms > g.open) {
-          voiced = true; belowMs = 0; sinceFlush = 0; headSent = false;
+        // 기준을 OPEN_HOLD_MS 동안 이어서 넘어야 연다 — 짧은 「탁」(그릇 · 문 소리)은 말 시작으로 보지 않는다.
+        // 10ms 마다 「최근 80ms 평균 크기」로 잰다: 「탁」(수십 ms)은 80ms 를 더해도 0.2초를 못 채우고,
+        // 말은 음절 사이 짧은 틈(약 0.1초 미만)을 80ms 평균이 메워 이어진 소리로 본다.
+        // 기다린 동안의 소리는 preroll 에 남아 있어 첫마디가 잘리지 않는다.
+        const step = Math.max(1, Math.round(ctx.sampleRate / 100)), stepMs = (step / ctx.sampleRate) * 1000;
+        let opened = false;
+        for (let o = 0; o < input.length && !opened; o += step) {
+          let ss = 0; const end = Math.min(input.length, o + step);
+          for (let i = o; i < end; i++) ss += input[i] * input[i];
+          win.push(ss / (end - o)); if (win.length > WIN_STEPS) win.shift();
+          const level = Math.sqrt(win.reduce((x, y) => x + y, 0) / win.length);
+          aboveMs = level > g.open ? aboveMs + stepMs : 0;
+          if (OPEN_HOLD_MS <= 0 ? aboveMs > 0 : aboveMs >= OPEN_HOLD_MS) opened = true;
+        }
+        if (opened) {
+          voiced = true; belowMs = 0; sinceFlush = 0; headSent = false; aboveMs = 0; win = [];
           pending = preroll; preroll = []; prerollMs = 0;
         }
       } else {
@@ -9473,7 +9563,7 @@ renderRecent();renderQuestion();setInterviewMode('reading');show(location.hash.s
         if (belowMs >= CLOSE_MS) { voiced = false; flush(); }
         else if (sinceFlush >= (headSent ? FLUSH_MS : FIRST_FLUSH_MS)) { headSent = true; flush(); }
       }
-      if (opts.onLevel) opts.onLevel({ rms, voiced, floor, peak, open: g.open, auto: g.auto });
+      if (opts.onLevel) opts.onLevel({ rms, voiced, floor, peak, open: g.open, close: g.close, auto: g.auto });
     };
 
     src.connect(node); node.connect(mute); mute.connect(ctx.destination);
@@ -9482,7 +9572,7 @@ renderRecent();renderQuestion();setInterviewMode('reading');show(location.hash.s
       // 듣는 동안에만 켠다. 낭독 중에 켜 두면 스피커 소리가 마이크로 되돌아와
       // T1 이 영영 리셋된다.
       setActive(on) {
-        if (!on) { voiced = false; pending = []; preroll = []; prerollMs = 0; belowMs = 0; sinceFlush = 0; }
+        if (!on) { voiced = false; pending = []; preroll = []; prerollMs = 0; belowMs = 0; sinceFlush = 0; aboveMs = 0; win = []; }
         active = on;
       },
       // 모아 둔 소리를 지금 올린다. 「녹음 정지」 직전에 부른다 — setActive(false) 는
@@ -9499,7 +9589,7 @@ renderRecent();renderQuestion();setInterviewMode('reading');show(location.hash.s
       },
     };
   }
-  window.SrvAudio = { speaker, startRecorder, MIME, RATE };
+  window.SrvAudio = { speaker, startRecorder, MIME, RATE, micConfig };
 }());
 
 </script>
@@ -9892,6 +9982,28 @@ renderRecent();renderQuestion();setInterviewMode('reading');show(location.hash.s
      ═══════════════════════════════════════════════════════════════ */
   const {api, AUTH, CONFIG, LINK, log, sleep} = window.Srv;
   const {speaker, startRecorder, MIME} = window.SrvAudio;
+  // 마이크 맞추기 표시 (?micdebug=1) — 실제 휴대폰에서 조용한 방 · TV 켠 방을 비교하며 CONFIG.mic 을 맞출 때 쓴다.
+  // 소리 크기 · 바닥(주변 소리) · 여는 기준 · 열림 여부와, 연 횟수 · 올린 조각 수를 화면 아래에 띄운다. 운영 기본은 꺼짐
+  const micDebug = (() => {
+    if (new URLSearchParams(location.search).get('micdebug') !== '1') return null;
+    const box = document.createElement('div');
+    box.id = 'mic-debug'; box.setAttribute('aria-hidden', 'true');
+    box.style.cssText = 'position:fixed;left:8px;right:8px;bottom:84px;z-index:200;padding:8px 10px;border-radius:10px;background:#2b2520e6;color:#fff;font:12px/1.5 ui-monospace,monospace;pointer-events:none';
+    box.innerHTML = '<div class="md-txt"></div><div style="position:relative;height:10px;margin-top:4px;background:#ffffff22;border-radius:5px"><i class="md-bar" style="position:absolute;left:0;top:0;bottom:0;background:#9fd19a;border-radius:5px"></i><i class="md-open" style="position:absolute;top:-3px;bottom:-3px;width:2px;background:#f5b420"></i><i class="md-floor" style="position:absolute;top:-3px;bottom:-3px;width:2px;background:#9ab6d9"></i></div>';
+    document.body.append(box);
+    const M = window.SrvAudio.micConfig ? window.SrvAudio.micConfig() : {};
+    let opens = 0, wasOn = false, last = 0;
+    const x = (v) => `${Math.min(100, Math.sqrt(Math.max(0, v) / 0.3) * 100).toFixed(1)}%`;   // 작은 소리도 보이게 제곱근 눈금
+    return (l) => {
+      if (l.voiced && !wasOn) opens++;
+      wasOn = l.voiced;
+      const now = performance.now(); if (now - last < 120) return; last = now;
+      box.querySelector('.md-txt').textContent = `${l.voiced ? '● 말 듣는 중' : '○ 대기'}  소리 ${l.rms.toFixed(4)} · 바닥 ${l.floor.toFixed(4)} · 여는 기준 ${l.open.toFixed(4)}${l.auto ? '(자동)' : ''} · 연 횟수 ${opens}\n기준: 배수 ${M.openMult}/${M.openMultMin} · 최소 ${M.floorMin} · 유지 ${M.openHoldMs}ms`;
+      box.querySelector('.md-txt').style.whiteSpace = 'pre-line';
+      const bar = box.querySelector('.md-bar'); bar.style.width = x(l.rms); bar.style.background = l.voiced ? '#e07a5f' : '#9fd19a';
+      box.querySelector('.md-open').style.left = x(l.open); box.querySelector('.md-floor').style.left = x(l.floor);
+    };
+  })();
 
   let snap = null, sessionId = null, recorder = null;
   let pollTimer = null, pollBusy = false, spoken = null, uploadQueue = Promise.resolve();
@@ -10067,7 +10179,7 @@ renderRecent();renderQuestion();setInterviewMode('reading');show(location.hash.s
   async function openMic() {
     if (recorder) return recorder;
     recorder = await startRecorder({
-      onLevel: (l) => { level = l.rms; },
+      onLevel: (l) => { level = l.rms; if (micDebug) micDebug(l); },
       onChunk: (pcm) => {
         if (!sessionId || !micOpen()) return;
         uploadQueue = uploadQueue
@@ -12776,7 +12888,8 @@ renderRecent();renderQuestion();setInterviewMode('reading');show(location.hash.s
      postcard-image — 엽서를 그림(PNG) 한 장으로 그린다. 「엽서 공유」가 글 대신 엽서 그 자체를 보내게.
        · v1.29 가로형 (팀 레퍼런스 「가로형 엽서 v1.0」) — 진한 갈색 테두리 엽서 · 왼쪽 줄 친 본문 · 가운데 줄 · 오른쪽 테 두른 사진과 설명
          · 오른쪽 위 우표(그 엽서 아이콘) · 날짜 소인 · 물결 · 오른쪽 아래 「— 누구의 이야기」
-       · 얇은 코르크 띠 + 핀 (보드 느낌은 남기되 엽서 크기는 그대로) — 휴대폰 · PC 모두 같은 그림 (팀 결정)
+       · 얇은 보드 띠 + 핀 (보드 느낌은 남기되 엽서 크기는 그대로) — 휴대폰 · PC 모두 같은 그림 (팀 결정)
+       · v1.30: 띠는 엽서보기 보드와 같은 밝은 오트밀(민무늬) + 갈색 틀
        · 보드에서 연노랑인 엽서(card.yellow)는 그림도 연노랑
        · 사진이 없으면 글이 엽서 폭 전체를 쓴다. 세로 사진은 칸 안에 자르지 않고 맞춘다
        · 서버 없이 이 기기에서만 그린다. 글이 길면 글자를 줄이고, 그래도 넘치면 「…」로 끝낸다(전체 글은 함께 보내는 글에)
@@ -12879,12 +12992,13 @@ renderRecent();renderQuestion();setInterviewMode('reading');show(location.hash.s
     const blob = await new Promise((res) => c.toBlob(res, 'image/png'));
     return {blob, clipped, url: URL.createObjectURL(blob)};
   }
-  // ── 코르크 보드 판 ──
-  function corkFill(ctx, w, h, seed) {
-    const g = ctx.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#c99e70'); g.addColorStop(1, '#b4865a');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-    let s = seed || 7; const rnd = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-    for (let i = 0; i < Math.round(w * h / 560); i++) { ctx.fillStyle = rnd() > .5 ? 'rgba(92,58,30,.16)' : 'rgba(255,236,200,.14)'; ctx.fillRect(rnd() * w, rnd() * h, 2 + rnd() * 3, 2 + rnd() * 3); }
+  // ── 보드 띠 — v1.30 밝은 오트밀(민무늬) + 갈색 틀. 엽서보기 보드와 같은 바탕 ──
+  function boardFill(ctx, w, h) {
+    ctx.fillStyle = '#d7c9b3'; ctx.fillRect(0, 0, w, h);
+    const hi = ctx.createRadialGradient(w * .3, h * .15, 0, w * .3, h * .15, Math.max(w, h) * .65); hi.addColorStop(0, '#e1d5c2'); hi.addColorStop(1, 'rgba(225,213,194,0)');
+    ctx.fillStyle = hi; ctx.fillRect(0, 0, w, h);
+    const lo = ctx.createRadialGradient(w * .8, h * .95, 0, w * .8, h * .95, Math.max(w, h) * .6); lo.addColorStop(0, '#cfc0a8'); lo.addColorStop(1, 'rgba(207,192,168,0)');
+    ctx.fillStyle = lo; ctx.fillRect(0, 0, w, h);
   }
   function pinAt(ctx, x, y, r) {
     ctx.fillStyle = 'rgba(40,20,10,.35)'; ctx.beginPath(); ctx.ellipse(x + r * .35, y + r * .6, r * .95, r * .5, 0, 0, 7); ctx.fill();
@@ -12898,8 +13012,8 @@ renderRecent();renderQuestion();setInterviewMode('reading');show(location.hash.s
     if (kind === 'thin') { const band = 34; scale = 1; W2 = cw + band * 2; foot = 92; H2 = ch + band + foot; ox = band; oy = band; rot = 0; }
     else { W2 = 1600; scale = 0.84; ox = (W2 - cw * scale) / 2; oy = 110; H2 = Math.round(oy + ch * scale + 170); rot = -1.2; foot = 0; }
     const c = document.createElement('canvas'); c.width = W2; c.height = H2; const ctx = c.getContext('2d');
-    corkFill(ctx, W2, H2, 7);
-    if (kind !== 'thin') { ctx.strokeStyle = '#7a5235'; ctx.lineWidth = 30; ctx.strokeRect(15, 15, W2 - 30, H2 - 30); }
+    boardFill(ctx, W2, H2);
+    ctx.strokeStyle = '#8b6a4b'; ctx.lineWidth = kind === 'thin' ? 12 : 30; ctx.strokeRect(ctx.lineWidth / 2, ctx.lineWidth / 2, W2 - ctx.lineWidth, H2 - ctx.lineWidth);
     ctx.save();
     const w = cw * scale, h = ch * scale;
     ctx.translate(ox + w / 2, oy + h / 2); ctx.rotate(rot * Math.PI / 180);
@@ -12910,9 +13024,9 @@ renderRecent();renderQuestion();setInterviewMode('reading');show(location.hash.s
     pinAt(ctx, ox + w / 2, oy + 6, kind === 'thin' ? 20 : 24);
     ctx.textAlign = 'center';
     const fy = kind === 'thin' ? H2 - 34 : H2 - 70;
-    ctx.fillStyle = '#fff6e6'; ctx.font = `600 ${kind === 'thin' ? 32 : 38}px ${TITLE_FONT}`;
-    if (kind === 'thin') { ctx.textAlign = 'left'; ctx.fillText('내말싸미', ox + 4, fy); ctx.font = `400 24px ${SANS}`; ctx.fillStyle = 'rgba(255,246,230,.88)'; ctx.fillText('목소리로 남긴 이야기 · naemalssami.com', ox + 150, fy - 2); }
-    else { ctx.fillText('내말싸미', W2 / 2, fy - 36); ctx.font = `400 26px ${SANS}`; ctx.fillStyle = 'rgba(255,246,230,.85)'; ctx.fillText('목소리로 남긴 이야기 · naemalssami.com', W2 / 2, fy); }
+    ctx.fillStyle = '#5a3a22'; ctx.font = `600 ${kind === 'thin' ? 32 : 38}px ${TITLE_FONT}`;
+    if (kind === 'thin') { ctx.textAlign = 'left'; ctx.fillText('내말싸미', ox + 4, fy); ctx.font = `400 24px ${SANS}`; ctx.fillStyle = '#7a5f45'; ctx.fillText('목소리로 남긴 이야기 · naemalssami.com', ox + 150, fy - 2); }
+    else { ctx.fillText('내말싸미', W2 / 2, fy - 36); ctx.font = `400 26px ${SANS}`; ctx.fillStyle = '#7a5f45'; ctx.fillText('목소리로 남긴 이야기 · naemalssami.com', W2 / 2, fy); }
     ctx.textAlign = 'left';
     const blob = await new Promise((res) => c.toBlob(res, 'image/png'));
     return {blob, clipped: inner.clipped, url: URL.createObjectURL(blob)};
